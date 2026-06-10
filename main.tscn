@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://dmck57bcsplil" path="res://clock_tick.gd" id="4_clock_tick"]
 [ext_resource type="Script" uid="uid://d0rktnmgc6n2e" path="res://computer_terminal.gd" id="4_terminal"]
 [ext_resource type="Texture2D" uid="uid://v5bycag7a5hf" path="res://tex_wallpaper.jpg" id="4_wall"]
+[ext_resource type="Texture2D" uid="uid://b71xke4l30w7g" path="res://tex_wallpaper_green_patchwork.png" id="4_zalwall"]
 [ext_resource type="Texture2D" uid="uid://qyq67o3xtig2" path="res://tex_floor.jpg" id="5_floor"]
 [ext_resource type="Texture2D" uid="uid://b1kby3daobgjg" path="res://tex_ceiling.jpg" id="6_ceil"]
 [ext_resource type="Texture2D" uid="uid://1vl85axgj05h" path="res://tex_rug.jpg" id="6_d13ii"]
@@ -137,6 +138,36 @@ uv1_triplanar = true
 uv1_world_triplanar = true
 texture_filter = 1
 
+[sub_resource type="StandardMaterial3D" id="ZalWallpaperMat"]
+albedo_texture = ExtResource("4_zalwall")
+uv1_scale = Vector3(0.8, 0.8, 0.8)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ruth0"]
+albedo_color = Color(0.93, 0.94, 0.96, 1)
+roughness = 0.5
+texture_filter = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kq58d"]
+albedo_color = Color(0.08, 0.08, 0.09, 1)
+metallic = 0.6
+roughness = 0.4
+texture_filter = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e71vb"]
+shading_mode = 0
+albedo_color = Color(0.85, 0.92, 1, 1)
+texture_filter = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vke2r"]
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.7, 0.85, 1, 0.16)
+roughness = 0.05
+texture_filter = 1
+
 [sub_resource type="BoxShape3D" id="FrontLeafShape"]
 size = Vector3(0.06, 1.967, 0.767)
 
@@ -159,31 +190,14 @@ emission_energy_multiplier = 3.0
 radius = 0.135
 height = 0.27
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_e71vb"]
-shading_mode = 0
-albedo_color = Color(0.85, 0.92, 1, 1)
-texture_filter = 1
-
 [sub_resource type="BoxMesh" id="ZalDaylightMesh"]
 size = Vector3(3.75, 1.2, 0.012)
 
 [sub_resource type="BoxMesh" id="ZalDoorDaylightMesh"]
 size = Vector3(0.86, 2.02, 0.012)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vke2r"]
-transparency = 1
-cull_mode = 2
-albedo_color = Color(0.7, 0.85, 1, 0.16)
-roughness = 0.05
-texture_filter = 1
-
 [sub_resource type="BoxMesh" id="ZalGlassMesh"]
 size = Vector3(3.85, 1.28, 0.015)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ruth0"]
-albedo_color = Color(0.93, 0.94, 0.96, 1)
-roughness = 0.5
-texture_filter = 1
 
 [sub_resource type="BoxMesh" id="ZalJambMesh"]
 size = Vector3(0.06, 2.15, 0.06)
@@ -204,7 +218,7 @@ size = Vector3(0.05, 1.28, 0.06)
 size = Vector3(1.487, 1.058, 1.403)
 
 [sub_resource type="BoxShape3D" id="ZalWardrobeCol"]
-size = Vector3(1.143, 2.185, 1.327)
+size = Vector3(0.99728125, 2.185, 1.327)
 
 [sub_resource type="BoxShape3D" id="ZalTvStandCol"]
 size = Vector3(0.843, 1.608, 1.114)
@@ -244,12 +258,6 @@ size = Vector3(5, 5, 2)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_qnost"]
 size = Vector3(0.62, 1.55, 0.62)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kq58d"]
-albedo_color = Color(0.08, 0.08, 0.09, 1)
-metallic = 0.6
-roughness = 0.4
-texture_filter = 1
 
 [sub_resource type="BoxMesh" id="BoxMesh_abqjc"]
 size = Vector3(0.28, 0.04, 0.04)
@@ -411,11 +419,21 @@ use_collision = true
 size = Vector3(0.1, 2.7, 6.49)
 material = SubResource("WallMat")
 
+[node name="WallpaperWest" type="CSGBox3D" parent="Zal" unique_id=132068610]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.744, 1.35, 5.545)
+size = Vector3(0.012, 2.68, 6.45)
+material = SubResource("ZalWallpaperMat")
+
 [node name="WallFar" type="CSGBox3D" parent="Zal" unique_id=621092913]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.35, 8.74)
 use_collision = true
 size = Vector3(5.7, 2.7, 0.1)
 material = SubResource("WallMat")
+
+[node name="WallpaperFar" type="CSGBox3D" parent="Zal" unique_id=1015207617]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.35, 8.684)
+size = Vector3(5.66, 2.68, 0.012)
+material = SubResource("ZalWallpaperMat")
 
 [node name="WallShared" type="CSGCombiner3D" parent="Zal" unique_id=297256720]
 use_collision = true
@@ -436,6 +454,18 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0, 2.35)
 [node name="SimpleWoodDoor" parent="Zal" unique_id=1332538697 instance=ExtResource("39_simpledoor")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.86, 0, 2.35)
 
+[node name="WallpaperShared" type="CSGCombiner3D" parent="Zal" unique_id=414114322]
+
+[node name="Slab" type="CSGBox3D" parent="Zal/WallpaperShared" unique_id=1008445303]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.58245, 1.35, 2.406)
+size = Vector3(6.4951, 2.68, 0.012)
+material = SubResource("ZalWallpaperMat")
+
+[node name="DoorHole" type="CSGBox3D" parent="Zal/WallpaperShared" unique_id=111609815]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 1.025, 2.406)
+operation = 2
+size = Vector3(0.95, 2.05, 0.08)
+
 [node name="WallEast" type="CSGCombiner3D" parent="Zal" unique_id=990814887]
 use_collision = true
 
@@ -448,6 +478,18 @@ material = SubResource("WallMat")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.8, 1.025, 3.5)
 operation = 2
 size = Vector3(0.4, 2.05, 0.95)
+
+[node name="WallpaperEast" type="CSGCombiner3D" parent="Zal" unique_id=1029146799]
+
+[node name="Slab" type="CSGBox3D" parent="Zal/WallpaperEast" unique_id=1929960324]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.744, 1.35, 5.07)
+size = Vector3(0.012, 2.68, 7.4)
+material = SubResource("ZalWallpaperMat")
+
+[node name="CorridorHole" type="CSGBox3D" parent="Zal/WallpaperEast" unique_id=992013933]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.744, 1.025, 3.5)
+operation = 2
+size = Vector3(0.08, 2.05, 0.95)
 
 [node name="Corridor" type="Node3D" parent="Zal" unique_id=747615570]
 
@@ -485,173 +527,173 @@ material = SubResource("WallMat")
 [node name="SideN" type="CSGCombiner3D" parent="Zal/Corridor" unique_id=3190434]
 use_collision = true
 
-[node name="Slab" type="CSGBox3D" parent="Zal/Corridor/SideN"]
+[node name="Slab" type="CSGBox3D" parent="Zal/Corridor/SideN" unique_id=61971659]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.35, 5.25)
 size = Vector3(6.5, 2.7, 0.1)
 material = SubResource("WallMat")
 
-[node name="KitchenPassageHole" type="CSGBox3D" parent="Zal/Corridor/SideN"]
+[node name="KitchenPassageHole" type="CSGBox3D" parent="Zal/Corridor/SideN" unique_id=406013331]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.15, 1.025, 5.25)
 operation = 2
 size = Vector3(1.12, 2.05, 0.4)
 
-[node name="KitchenPassageStub" type="Node3D" parent="Zal/Corridor"]
+[node name="KitchenPassageStub" type="Node3D" parent="Zal/Corridor" unique_id=639348285]
 
-[node name="Floor" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub"]
+[node name="Floor" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub" unique_id=1852841622]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.15, -0.05, 6.515)
 use_collision = true
 size = Vector3(1.22, 0.1, 2.53)
 material = SubResource("FloorMat")
 
-[node name="Ceiling" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub"]
+[node name="Ceiling" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub" unique_id=514189426]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.15, 2.75, 6.515)
 use_collision = true
 size = Vector3(1.22, 0.1, 2.53)
 material = SubResource("CeilingMat")
 
-[node name="LeftReveal" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub"]
+[node name="LeftReveal" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub" unique_id=695546439]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.54, 1.35, 6.515)
 use_collision = true
 size = Vector3(0.1, 2.7, 2.53)
 material = SubResource("WallMat")
 
-[node name="RightReveal" type="CSGCombiner3D" parent="Zal/Corridor/KitchenPassageStub"]
+[node name="RightReveal" type="CSGCombiner3D" parent="Zal/Corridor/KitchenPassageStub" unique_id=856854661]
 use_collision = true
 
-[node name="Slab" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/RightReveal"]
+[node name="Slab" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/RightReveal" unique_id=1656652711]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.76, 1.35, 6.515)
 size = Vector3(0.1, 2.7, 2.53)
 material = SubResource("WallMat")
 
-[node name="BathroomDoorHole" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/RightReveal"]
+[node name="BathroomDoorHole" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/RightReveal" unique_id=466177392]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.76, 1.025, 6.25)
 operation = 2
 size = Vector3(0.4, 2.05, 0.95)
 
-[node name="BathroomRoom" type="Node3D" parent="Zal/Corridor/KitchenPassageStub"]
+[node name="BathroomRoom" type="Node3D" parent="Zal/Corridor/KitchenPassageStub" unique_id=291388464]
 
-[node name="Floor" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom"]
+[node name="Floor" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom" unique_id=1600797072]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.55, -0.05, 6.25)
 use_collision = true
 size = Vector3(1.5, 0.1, 1.35)
 material = SubResource("FloorMat")
 
-[node name="Ceiling" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom"]
+[node name="Ceiling" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom" unique_id=50827766]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.55, 2.75, 6.25)
 use_collision = true
 size = Vector3(1.5, 0.1, 1.35)
 material = SubResource("CeilingMat")
 
-[node name="BackWall" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom"]
+[node name="BackWall" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom" unique_id=1516445015]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.3, 1.35, 6.25)
 use_collision = true
 size = Vector3(0.1, 2.7, 1.35)
 material = SubResource("WallMat")
 
-[node name="NearWall" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom"]
+[node name="NearWall" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom" unique_id=690463728]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.55, 1.35, 5.575)
 use_collision = true
 size = Vector3(1.5, 2.7, 0.1)
 material = SubResource("WallMat")
 
-[node name="FarWall" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom"]
+[node name="FarWall" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom" unique_id=1066837253]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.55, 1.35, 6.925)
 use_collision = true
 size = Vector3(1.5, 2.7, 0.1)
 material = SubResource("WallMat")
 
-[node name="WasherHint" type="Node3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom"]
+[node name="WasherHint" type="Node3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom" unique_id=1425558269]
 
-[node name="Body" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom/WasherHint"]
+[node name="Body" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom/WasherHint" unique_id=970833541]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.95, 0.46, 6.25)
 use_collision = true
 size = Vector3(0.58, 0.92, 0.56)
 material = SubResource("StandardMaterial3D_ruth0")
 
-[node name="DoorGlass" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom/WasherHint"]
+[node name="DoorGlass" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom/WasherHint" unique_id=751319061]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.65, 0.42, 6.25)
 size = Vector3(0.018, 0.38, 0.38)
 material = SubResource("StandardMaterial3D_kq58d")
 
-[node name="TubHint" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom"]
+[node name="TubHint" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/BathroomRoom" unique_id=1238703572]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.75, 0.28, 6.72)
 use_collision = true
 size = Vector3(0.8, 0.56, 0.32)
 material = SubResource("StandardMaterial3D_ruth0")
 
-[node name="KitchenRoom" type="Node3D" parent="Zal/Corridor/KitchenPassageStub"]
+[node name="KitchenRoom" type="Node3D" parent="Zal/Corridor/KitchenPassageStub" unique_id=1395344316]
 
-[node name="Floor" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom"]
+[node name="Floor" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom" unique_id=270013219]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.25, -0.05, 9.18)
 use_collision = true
 size = Vector3(2.7, 0.1, 2.8)
 material = SubResource("FloorMat")
 
-[node name="Ceiling" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom"]
+[node name="Ceiling" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom" unique_id=387122194]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.25, 2.75, 9.18)
 use_collision = true
 size = Vector3(2.7, 0.1, 2.8)
 material = SubResource("CeilingMat")
 
-[node name="LeftWall" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom"]
+[node name="LeftWall" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom" unique_id=437814467]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.9, 1.35, 9.18)
 use_collision = true
 size = Vector3(0.1, 2.7, 2.8)
 material = SubResource("WallMat")
 
-[node name="RightWall" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom"]
+[node name="RightWall" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom" unique_id=1538241910]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.6, 1.35, 9.18)
 use_collision = true
 size = Vector3(0.1, 2.7, 2.8)
 material = SubResource("WallMat")
 
-[node name="FarWallBottom" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom"]
+[node name="FarWallBottom" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom" unique_id=545516475]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.25, 0.425, 10.58)
 use_collision = true
 size = Vector3(2.7, 0.85, 0.1)
 material = SubResource("WallMat")
 
-[node name="FarWallTop" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom"]
+[node name="FarWallTop" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom" unique_id=833735204]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.25, 2.35, 10.58)
 use_collision = true
 size = Vector3(2.7, 0.8, 0.1)
 material = SubResource("WallMat")
 
-[node name="FarWallLeft" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom"]
+[node name="FarWallLeft" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom" unique_id=1903069114]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.275, 1.45, 10.58)
 use_collision = true
 size = Vector3(0.75, 1.2, 0.1)
 material = SubResource("WallMat")
 
-[node name="FarWallRight" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom"]
+[node name="FarWallRight" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom" unique_id=1343066379]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.225, 1.45, 10.58)
 use_collision = true
 size = Vector3(0.75, 1.2, 0.1)
 material = SubResource("WallMat")
 
-[node name="WindowGlow" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom"]
+[node name="WindowGlow" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom" unique_id=1788048430]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.25, 1.45, 10.525)
 size = Vector3(1.2, 1.05, 0.012)
 material = SubResource("StandardMaterial3D_e71vb")
 
-[node name="WindowGlass" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom"]
+[node name="WindowGlass" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom" unique_id=1689092672]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.25, 1.45, 10.485)
 size = Vector3(1.2, 1.05, 0.015)
 material = SubResource("StandardMaterial3D_vke2r")
 
-[node name="KitchenCounterHint" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom"]
+[node name="KitchenCounterHint" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom" unique_id=155197347]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.25, 0.45, 9.18)
 use_collision = true
 size = Vector3(0.45, 0.9, 1.35)
 material = SubResource("WallMat")
 
-[node name="KitchenTableHint" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom"]
+[node name="KitchenTableHint" type="CSGBox3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom" unique_id=516146129]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.75, 0.72, 9.48)
 use_collision = true
 size = Vector3(0.85, 0.08, 0.65)
 material = SubResource("FloorMat")
 
-[node name="KitchenWindowFill" type="OmniLight3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom"]
+[node name="KitchenWindowFill" type="OmniLight3D" parent="Zal/Corridor/KitchenPassageStub/KitchenRoom" unique_id=177487568]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.25, 1.65, 9.88)
 light_color = Color(0.75, 0.83, 1, 1)
 light_energy = 0.35
@@ -861,7 +903,7 @@ part_origin = Vector3(1.23192, 0.012294, -0.602055)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.388103, 0, 0)
 
 [node name="Col" type="CollisionShape3D" parent="Zal/LivingRoomWardrobe/Body" unique_id=1461186421]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.093, 0)
+transform = Transform3D(0.69, 0, 0, 0, 1, 0, 0, 0, 1, -0.18330097, 1.093, 0)
 shape = SubResource("ZalWardrobeCol")
 
 [node name="LivingRoomTvStand" type="Node3D" parent="Zal" unique_id=1499614935]
