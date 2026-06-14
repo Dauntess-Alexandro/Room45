@@ -23,7 +23,9 @@ var _windows: Dictionary = {}      # window_id (String) -> WindowFrame instance
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Top-left anchor (equal opposite anchors) so our explicit _fit_to_viewport()
+	# size is respected and not overridden by the layout system.
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_build_wallpaper()
 	_build_desktop_icons()
 
@@ -38,7 +40,19 @@ func _ready() -> void:
 	_build_boot_overlay()   # above desktop
 	_build_crt_overlay()    # topmost, click-through
 	_bind_clock()
+	_fit_to_viewport()
+	get_viewport().size_changed.connect(_fit_to_viewport)
 	set_powered(false)
+
+
+## A Control added to an already-sized SubViewport keeps its default 0x0 size
+## (its anchors are not recomputed), so force-fit it to the viewport and keep it
+## in sync when the resolution changes.
+func _fit_to_viewport() -> void:
+	size = get_viewport_rect().size
+	position = Vector2.ZERO
+	if _start_menu != null:
+		_start_menu.position = Vector2(4, size.y - 34 - _start_menu.size.y)
 
 
 # --- Wallpaper + icons -------------------------------------------------------
