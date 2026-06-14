@@ -249,7 +249,7 @@ func _sync_window_activity() -> void:
 	if _icq_app == null or not _icq_app.has_method("set_window_active"):
 		return
 	var top = _topmost_window()
-	var active := top != null and top.window_id == "icq"
+	var active: bool = top != null and top.window_id == "icq"
 	_icq_app.set_window_active(active)
 
 
