@@ -224,9 +224,11 @@ func _build_boot_overlay() -> void:
 
 	_bios_label = Label.new()
 	_bios_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_bios_label.offset_left = 20
-	_bios_label.offset_top = 16
-	_bios_label.add_theme_color_override("font_color", Color(0.80, 0.85, 0.80))
+	_bios_label.offset_left = 32
+	_bios_label.offset_top = 28
+	_bios_label.add_theme_color_override("font_color", Color(0.82, 0.88, 0.82))
+	# Bigger so the boot screen reads clearly on the in-world monitor too.
+	_bios_label.add_theme_font_size_override("font_size", 30)
 	_boot_overlay.add_child(_bios_label)
 
 	_splash = _build_splash()
