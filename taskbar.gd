@@ -5,12 +5,15 @@ extends Panel
 
 signal start_pressed
 signal window_button_pressed(window_id)
+signal tray_button_pressed(tray_id)
 
 const HEIGHT := 34
 
 var _running_row: HBoxContainer
+var _tray_row: HBoxContainer
 var _clock_label: Label
 var _buttons: Dictionary = {}   # window_id (String) -> Button
+var _tray_buttons: Dictionary = {}   # tray_id (String) -> Button
 
 
 func _ready() -> void:
@@ -38,6 +41,10 @@ func _ready() -> void:
 	_running_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_running_row.add_theme_constant_override("separation", 4)
 	row.add_child(_running_row)
+
+	_tray_row = HBoxContainer.new()
+	_tray_row.add_theme_constant_override("separation", 3)
+	row.add_child(_tray_row)
 
 	_clock_label = Label.new()
 	_clock_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -69,6 +76,28 @@ func remove_window_button(window_id: String) -> void:
 func set_active(window_id: String) -> void:
 	for id in _buttons:
 		(_buttons[id] as Button).button_pressed = (id == window_id)
+
+
+func add_tray_button(tray_id: String, title: String) -> void:
+	if _tray_buttons.has(tray_id):
+		return
+	if _tray_row == null:
+		call_deferred("add_tray_button", tray_id, title)
+		return
+	var btn := Button.new()
+	btn.text = title
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.custom_minimum_size = Vector2(42, 0)
+	btn.pressed.connect(func(): tray_button_pressed.emit(tray_id))
+	_tray_row.add_child(btn)
+	_tray_buttons[tray_id] = btn
+
+
+func set_tray_attention(tray_id: String, active: bool) -> void:
+	if not _tray_buttons.has(tray_id):
+		return
+	var btn := _tray_buttons[tray_id] as Button
+	btn.modulate = Color(1.0, 0.78, 0.28) if active else Color.WHITE
 
 
 func set_clock(text: String) -> void:

@@ -1,5 +1,5 @@
 extends Node
-## Runtime CRT terminal rendered into the in-world ComputerScreen mesh.
+## Runtime computer monitor host rendered into the in-world ComputerScreen mesh.
 
 const DRIVE_SOUND_PATH := "res://sound/old-hard-drive-booting-up-and-shutting-down.wav"
 const DRIVE_LOOP_BEGIN_TIME := 16.0
@@ -33,15 +33,6 @@ var _screen_layer: CanvasLayer
 var _screen_container: SubViewportContainer
 var _desktop                       # DesktopOS instance (dynamic)
 const DesktopOSScript := preload("res://desktop_os.gd")
-var _log: RichTextLabel
-var _prompt_line: Label
-var _header: Label
-var _header_rule: ColorRect
-var _scanlines: TextureRect
-var _vignette: TextureRect
-var _flicker_layer: ColorRect
-var _cursor_timer: Timer
-var _cursor_on := true
 var _screen_mat: StandardMaterial3D
 var _screen_glow_tween: Tween
 var _power_led_tween: Tween
@@ -61,42 +52,14 @@ var _prompt_hint_id := 0
 var _active := false
 var _powered_on := false
 var _booting := false
-var _current_command := ""
-var _history: Array[String] = []
-var _chat: RostikChat
-var _chat_mode := false
-var _chat_waiting := false
-var _typing_id := 0
-var _delivery_id := 0
-var _greeted_this_session := false
-var _received_files: Dictionary = {}
-var _last_idle_header := ""
 
 @export var room_lights_path: NodePath   ## node holding room Light3D(s); empty = auto-find
-## Optional retro/pixel font for the screen. Empty = system monospace (Consolas/Courier).
-@export_file("*.ttf", "*.otf", "*.fnt", "*.woff", "*.woff2") var font_path: String = ""
 
-const HEADER_IDLE := "ROOM45 // AcerAlb"
-const TYPING_BASE := "Ростик печатает"
-const ERASE_BASE := "Ростик стирает"
-const BURST_PAUSE_MIN := 1.4   ## pause before Ростик's follow-up message
-const BURST_PAUSE_MAX := 3.0
-const DROPOUT_CHANCE := 0.10   ## chance a sent message hits a fake dial-up dropout
-const ERASE_CHANCE := 0.22     ## chance Ростик "erases and retypes" a short message
-const WORLD_EVENTS_ENABLED := true   ## #4: chat can affect the room (свет only for now)
-const FILES_SAVE := "user://rostik_files.save"
 const SCREEN_CUTOUT_X_INSET := 0.90
 const SCREEN_CUTOUT_Y_TOP_INSET := 0.86
 const SCREEN_CUTOUT_Y_BOTTOM_INSET := 0.99
 const SCREEN_CUTOUT_Z_MIN := -0.35
 const SCREEN_CUTOUT_Z_MAX := 0.9
-const DROPOUT_EXCUSES := [
-	"сорян, мамка трубку подняла, инет скинуло",
-	"бля связь оборвалась, телефон занят был",
-	"это я отходил, мать по телефону трепалась",
-	"комп завис нахер, перезагружал",
-	"сорян, провод выдернули, я обратно воткнул",
-]
 
 
 func _ready() -> void:
@@ -120,21 +83,6 @@ func _ready() -> void:
 	_set_powered(false)
 
 
-func _setup_cursor_blink() -> void:
-	_cursor_timer = Timer.new()
-	_cursor_timer.name = "CursorBlink"
-	_cursor_timer.wait_time = 0.5
-	_cursor_timer.autostart = true
-	add_child(_cursor_timer)
-	_cursor_timer.timeout.connect(_on_cursor_blink)
-
-
-func _on_cursor_blink() -> void:
-	_cursor_on = not _cursor_on
-	if _active:
-		_refresh_prompt_line()
-
-
 func _input(event: InputEvent) -> void:
 	if not _active:
 		return
@@ -145,22 +93,6 @@ func _input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_update_drive_audio(delta)
-	if _flicker_layer != null:
-		if _powered_on:
-			var t := Time.get_ticks_msec() / 1000.0
-			_flicker_layer.color.a = 0.03 + 0.025 * (0.5 + 0.5 * sin(t * 7.3)) + randf() * 0.01
-		else:
-			_flicker_layer.color.a = 0.0
-
-
-func _setup_game_clock() -> void:
-	if not GameClock.minute_changed.is_connected(_on_game_clock_minute_changed):
-		GameClock.minute_changed.connect(_on_game_clock_minute_changed)
-
-
-func _on_game_clock_minute_changed() -> void:
-	if _powered_on and not _chat_mode and not _chat_waiting:
-		_set_header(_idle_header())
 
 
 func open_terminal(_by: Node = null) -> void:
@@ -229,18 +161,6 @@ func _set_powered(value: bool) -> void:
 		_start_drive_audio()
 	_set_power_led(value)
 	_set_activity_led(value)
-	_set_screen_chrome_visible(value)
-	_chat_mode = false
-	_chat_waiting = false
-	_greeted_this_session = false
-	_delivery_id += 1
-	if _chat != null:
-		_chat.cancel()
-	_history.clear()
-	_current_command = ""
-	_set_header("" if not value else _idle_header())
-	_refresh_log()
-	_refresh_prompt_line()
 
 
 func close_terminal() -> void:
@@ -285,6 +205,7 @@ func _build_viewport() -> void:
 
 	_desktop = DesktopOSScript.new()
 	_desktop.name = "DesktopOS"
+	_desktop.world_event.connect(trigger_world_event)
 	_viewport.add_child(_desktop)
 
 
@@ -293,49 +214,6 @@ func _show_screen_layer(seated: bool) -> void:
 		return
 	_screen_container.modulate.a = 1.0 if seated else 0.0
 	_screen_container.mouse_filter = Control.MOUSE_FILTER_STOP if seated else Control.MOUSE_FILTER_IGNORE
-
-
-func _resolve_font() -> Font:
-	if not font_path.is_empty() and ResourceLoader.exists(font_path):
-		var res := load(font_path)
-		if res is Font:
-			return res
-	var sf := SystemFont.new()
-	sf.font_names = PackedStringArray([
-		"Px437 IBM VGA8", "Perfect DOS VGA 437", "Consolas",
-		"Lucida Console", "Courier New", "monospace",
-	])
-	return sf
-
-
-func _make_scanline_texture() -> Texture2D:
-	# 1x3 strip: two clear rows + one dark row -> a scanline every 3 px when tiled.
-	var img := Image.create(1, 3, false, Image.FORMAT_RGBA8)
-	img.set_pixel(0, 0, Color(0, 0, 0, 0))
-	img.set_pixel(0, 1, Color(0, 0, 0, 0))
-	img.set_pixel(0, 2, Color(0, 0, 0, 0.22))
-	return ImageTexture.create_from_image(img)
-
-
-func _make_vignette_texture(w: int, h: int) -> Texture2D:
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	for y in range(h):
-		for x in range(w):
-			var nx := float(x) / float(w - 1) * 2.0 - 1.0
-			var ny := float(y) / float(h - 1) * 2.0 - 1.0
-			var d := sqrt(nx * nx + ny * ny) / 1.4142136
-			var a := clampf(pow(d, 2.5) * 0.85, 0.0, 1.0)
-			img.set_pixel(x, y, Color(0, 0, 0, a))
-	return ImageTexture.create_from_image(img)
-
-
-func _set_screen_chrome_visible(value: bool) -> void:
-	if _header_rule != null:
-		_header_rule.visible = value
-	if _scanlines != null:
-		_scanlines.visible = value
-	if _vignette != null:
-		_vignette.visible = value
 
 
 func _apply_screen_texture() -> void:
@@ -691,29 +569,6 @@ func _stop_boot_beep_later(beep_id: int, delay: float) -> void:
 		_beep_player.stop()
 
 
-## Short rising two-tone chirp — the "new message" дзынь for the chat.
-func _play_message_chime() -> void:
-	if _beep_player == null:
-		return
-	_beep_id += 1
-	var beep_id: int = _beep_id
-	var tone_a := 0.06
-	var tone_b := 0.11
-	var total := tone_a + tone_b
-	var generator := AudioStreamGenerator.new()
-	generator.mix_rate = 44100.0
-	generator.buffer_length = total + 0.08
-	_beep_player.stop()
-	_beep_player.stream = generator
-	_beep_player.play()
-	var playback := _beep_player.get_stream_playback() as AudioStreamGeneratorPlayback
-	if playback == null:
-		return
-	_push_tone(playback, generator.mix_rate, 660.0, tone_a, 0.16)
-	_push_tone(playback, generator.mix_rate, 990.0, tone_b, 0.16)
-	_stop_boot_beep_later(beep_id, total + 0.08)
-
-
 func _push_tone(playback: AudioStreamGeneratorPlayback, rate: float, frequency: float, duration: float, volume: float) -> void:
 	var frames: int = int(rate * duration)
 	var attack_frames: int = maxi(1, int(rate * 0.006))
@@ -756,49 +611,6 @@ func _play_ring() -> void:
 	_stop_boot_beep_later(beep_id, total + 0.25)
 
 
-## Soft single blip when YOU send a message (distinct from the incoming chime).
-func _play_send_blip() -> void:
-	if _beep_player == null:
-		return
-	_beep_id += 1
-	var beep_id: int = _beep_id
-	var duration := 0.05
-	var generator := AudioStreamGenerator.new()
-	generator.mix_rate = 44100.0
-	generator.buffer_length = duration + 0.06
-	_beep_player.stop()
-	_beep_player.stream = generator
-	_beep_player.play()
-	var playback := _beep_player.get_stream_playback() as AudioStreamGeneratorPlayback
-	if playback == null:
-		return
-	_push_tone(playback, generator.mix_rate, 520.0, duration, 0.10)
-	_stop_boot_beep_later(beep_id, duration + 0.06)
-
-
-## Sad descending "бдыщ" when the connection fails.
-func _play_error_buzz() -> void:
-	if _beep_player == null:
-		return
-	_beep_id += 1
-	var beep_id: int = _beep_id
-	var tone_a := 0.13
-	var tone_b := 0.22
-	var total := tone_a + tone_b
-	var generator := AudioStreamGenerator.new()
-	generator.mix_rate = 44100.0
-	generator.buffer_length = total + 0.08
-	_beep_player.stop()
-	_beep_player.stream = generator
-	_beep_player.play()
-	var playback := _beep_player.get_stream_playback() as AudioStreamGeneratorPlayback
-	if playback == null:
-		return
-	_push_tone(playback, generator.mix_rate, 311.0, tone_a, 0.15)  # Eb4
-	_push_tone(playback, generator.mix_rate, 196.0, tone_b, 0.16)  # G3
-	_stop_boot_beep_later(beep_id, total + 0.08)
-
-
 func _is_boot_current(boot_id: int) -> bool:
 	return _powered_on and _booting and boot_id == _boot_id
 
@@ -822,11 +634,7 @@ func _boot_sequence() -> void:
 	_start_drive_audio()
 	_set_power_led(true)
 	_set_activity_led(true)
-	_set_screen_chrome_visible(true)
 	_set_screen_emission(0.25)
-	_history.clear()
-	_current_command = ""
-	_refresh_prompt_line()
 	await get_tree().create_timer(0.25).timeout
 	if not _is_boot_current(boot_id):
 		return
@@ -863,385 +671,15 @@ func _boot_sequence() -> void:
 	print("[SHINDOWS] bios done -> os boot")
 
 
-func _handle_key(event: InputEventKey) -> void:
-	if event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
-		_submit_command(_current_command)
-	elif event.keycode == KEY_BACKSPACE:
-		if not _current_command.is_empty():
-			_current_command = _current_command.substr(0, _current_command.length() - 1)
-			_refresh_prompt_line()
-	elif event.unicode >= 32 and event.unicode != 127 and not event.ctrl_pressed and not event.alt_pressed and not event.meta_pressed:
-		_current_command += char(event.unicode)
-		_refresh_prompt_line()
-
-
-func _submit_command(command: String) -> void:
-	var cmd := command.strip_edges()
-	if _chat_mode:
-		_current_command = ""
-		_refresh_prompt_line()
-		_handle_chat_input(cmd)
-		return
-	if cmd.is_empty():
-		_current_command = ""
-		_refresh_prompt_line()
-		return
-	_write("user@AcerAlb:~$ " + cmd)
-	_current_command = ""
-	_refresh_prompt_line()
-	_run_command(cmd)
-
-
-func _run_command(cmd: String) -> void:
-	var lower := cmd.to_lower()
-	if lower == "help":
-		_write("commands: help, ls, whoami, status, time [HH:MM], date, chat, cat <file>, sudo update, clear, exit")
-	elif lower == "ls":
-		var listing := "desktop  room45.log  antenna.cfg  petard_box.txt  rostik.icq"
-		for f in _received_files:
-			listing += "  " + str(f)
-		_write(listing)
-	elif lower == "whoami":
-		_write("user")
-	elif lower.begins_with("cat "):
-		_cat_file(cmd.substr(4).strip_edges())
-	elif lower == "chat" or lower == "icq" or lower == "connect":
-		_enter_chat()
-	elif lower == "status":
-		_write("monitor: online")
-		_write("datetime: " + GameClock.datetime_string(true))
-		_write("lamp: unstable")
-		_write("signal: waiting")
-		_write("rostik: online (2005)")
-	elif lower.begins_with("time "):
-		var raw_time := cmd.substr(5).strip_edges()
-		if GameClock.set_time_from_string(raw_time):
-			_write("time set: " + GameClock.datetime_string(true))
-		else:
-			_write("usage: time HH:MM")
-	elif lower == "time":
-		_write(GameClock.time_string(true))
-	elif lower == "date":
-		_write(GameClock.date_string())
-	elif lower == "sudo update":
-		_write("[sudo] password for user: ********")
-		_write("package room45-radio is already the newest version")
-	elif lower == "hello world":
-		_write("hello, room")
-	elif lower.begins_with("echo "):
-		_write(cmd.substr(5))
-	elif lower == "clear":
-		_history.clear()
-		_refresh_log()
-	elif lower == "exit" or lower == "logout":
-		close_terminal()
-	else:
-		_write("command not found: " + cmd)
-
-
-func _setup_chat() -> void:
-	_chat = RostikChat.new()
-	_chat.name = "RostikChat"
-	add_child(_chat)
-	_chat.reply_ready.connect(_on_rostik_reply)
-	_chat.request_failed.connect(_on_rostik_error)
-	_load_files()
-
-
-func _enter_chat() -> void:
-	_chat_mode = true
-	_chat_waiting = false
-	if _chat != null:
-		_chat.cancel()
-	_write("* dialing rostik...")
-	_write("* online. напиши что-нибудь ('пока' — выйти)")
-	_set_header("Ростик [в сети]")
-	_refresh_prompt_line()
-	# Once per power-on, Ростик writes first (greets / picks up where you left off).
-	if _chat != null and not _greeted_this_session:
-		_greeted_this_session = true
-		_chat_waiting = true
-		_set_header("Ростик [печатает...]")
-		_start_typing_indicator()
-		_chat.greet(_chat.has_saved_conversation())
-
-
-func _leave_chat() -> void:
-	_chat_mode = false
-	_chat_waiting = false
-	_delivery_id += 1
-	_stop_typing_indicator()
-	if _chat != null:
-		_chat.cancel()
-	_write("* disconnected from rostik")
-	_set_header(_idle_header())
-	_refresh_prompt_line()
-
-
-func _handle_chat_input(text: String) -> void:
-	if text.is_empty():
-		return
-	var lower := text.to_lower()
-	if lower == "пока" or lower == "bye" or lower == "/exit" or lower == "exit":
-		_leave_chat()
-		return
-	if _chat_waiting:
-		_write("(Ростик ещё печатает...)")
-		return
-	_write("[%s] you> %s" % [_now(), text])
-	_play_send_blip()
-	_chat_waiting = true
-	_set_header("Ростик [печатает...]")
-	if randf() < DROPOUT_CHANCE:
-		_simulate_dropout(text)
-	else:
-		_start_typing_indicator()
-		if _chat != null:
-			_chat.send_message(text)
-
-
-## Fake old-internet hiccup: drop, reconnect, Ростик comes back with an excuse,
-## then his real reply to the message follows.
-func _simulate_dropout(text: String) -> void:
-	_delivery_id += 1
-	var id := _delivery_id
-	_write("* message not delivered")
-	_write("* reconnecting...")
-	_set_header("Ростик [не в сети]")
-	_play_error_buzz()
-	await get_tree().create_timer(randf_range(5.0, 9.0)).timeout
-	if id != _delivery_id or not _chat_mode or not _powered_on:
-		return
-	_set_header("Ростик [в сети]")
-	_blink_activity_once()
-	_play_message_chime()
-	_write("[%s] Rostik> %s" % [_now(), DROPOUT_EXCUSES[randi() % DROPOUT_EXCUSES.size()]])
-	_set_header("Ростик [печатает...]")
-	_start_typing_indicator()
-	if _chat != null:
-		_chat.send_message(text)
-
-
-func _on_rostik_reply(text: String) -> void:
-	_chat_waiting = false
-	_stop_typing_indicator()
-	if not _powered_on or not _chat_mode:
-		return
-	_set_header("Ростик [в сети]")
-	var parsed := _parse_rostik(text)
-	_deliver_rostik(_split_messages(parsed.clean), parsed.files, parsed.events)
-
-
-## Pull out [file:name]...[/file] blocks and [event:x] tags from Ростик's reply.
-func _parse_rostik(text: String) -> Dictionary:
-	var files: Dictionary = {}
-	var events: Array = []
-	var clean := text
-
-	var file_re := RegEx.new()
-	file_re.compile("\\[file:([^\\]]+)\\]([\\s\\S]*?)\\[/file\\]")
-	for m in file_re.search_all(clean):
-		var fname := m.get_string(1).strip_edges()
-		var fcontent := m.get_string(2).strip_edges()
-		if not fname.is_empty():
-			files[fname] = fcontent
-	clean = file_re.sub(clean, "", true)
-
-	var ev_re := RegEx.new()
-	ev_re.compile("\\[event:([^\\]]+)\\]")
-	for m in ev_re.search_all(clean):
-		events.append(m.get_string(1).strip_edges().to_lower())
-	clean = ev_re.sub(clean, "", true)
-
-	return {"clean": clean.strip_edges(), "files": files, "events": events}
-
-
-## Ростик may answer in 1-2 separate messages (split on a blank line in his reply).
-func _split_messages(text: String) -> Array[String]:
-	var parts: Array[String] = []
-	for chunk in text.split("\n\n", false):
-		var c := chunk.strip_edges()
-		if not c.is_empty():
-			parts.append(c)
-	if parts.is_empty():
-		parts.append(text.strip_edges())
-	# Keep it childish, not spammy: at most two bursts, extras fold into the second.
-	while parts.size() > 2:
-		parts[1] = parts[1] + "\n" + parts.pop_back()
-	return parts
-
-
-func _deliver_rostik(segments: Array[String], files: Dictionary = {}, events: Array = []) -> void:
-	_delivery_id += 1
-	var id := _delivery_id
-	for index in segments.size():
-		if id != _delivery_id or not _chat_mode or not _powered_on:
-			return
-		if index > 0:
-			# Follow-up message: short "typing" pause + its own chime.
-			_chat_waiting = true
-			_set_header("Ростик [печатает...]")
-			_start_typing_indicator()
-			await get_tree().create_timer(randf_range(BURST_PAUSE_MIN, BURST_PAUSE_MAX)).timeout
-			_chat_waiting = false
-			_stop_typing_indicator()
-			if id != _delivery_id or not _chat_mode or not _powered_on:
-				return
-			_set_header("Ростик [в сети]")
-		await _emit_rostik_segment(segments[index])
-		if id != _delivery_id:
-			return
-
-	# Files he "sends", then room events he triggers.
-	for fname in files:
-		if id != _delivery_id or not _chat_mode or not _powered_on:
-			return
-		await get_tree().create_timer(randf_range(0.8, 1.6)).timeout
-		if id != _delivery_id:
-			return
-		_receive_file(str(fname), str(files[fname]))
-	# #4 world events are paused — tags are still parsed out of the text above,
-	# but nothing fires until WORLD_EVENTS_ENABLED is turned on.
-	if WORLD_EVENTS_ENABLED:
-		for ev in events:
-			if id != _delivery_id or not _chat_mode or not _powered_on:
-				return
-			await get_tree().create_timer(0.5).timeout
-			_trigger_event(str(ev))
-
-
-func _emit_rostik_segment(segment: String) -> void:
-	# Occasionally "erase and retype" a short message for extra liveliness.
-	if segment.length() < 40 and randf() < ERASE_CHANCE:
-		_start_erase_indicator()
-		await get_tree().create_timer(randf_range(0.7, 1.3)).timeout
-		_stop_typing_indicator()
-	_blink_activity_once()
-	_play_message_chime()
-	for raw_line in segment.split("\n", false):
-		var line := raw_line.strip_edges()
-		if not line.is_empty():
-			_write("[%s] Rostik> %s" % [_now(), line])
-
-
-func _on_rostik_error(message: String) -> void:
-	_chat_waiting = false
-	_stop_typing_indicator()
-	if not _powered_on or not _chat_mode:
-		return
-	_play_error_buzz()
-	_set_header("Ростик [не в сети]")
-	_write("* " + message)
-
-
-func _start_typing_indicator() -> void:
-	_typing_id += 1
-	_history.append(TYPING_BASE + "...")
-	while _history.size() > 16:
-		_history.pop_front()
-	_refresh_log()
-	_animate_typing(_typing_id)
-
-
-func _start_erase_indicator() -> void:
-	_typing_id += 1   # stop any dot animation; this line is static
-	_history.append(ERASE_BASE + "...")
-	while _history.size() > 16:
-		_history.pop_front()
-	_refresh_log()
-
-
-func _animate_typing(id: int) -> void:
-	var dots := 0
-	while id == _typing_id and _chat_waiting and _chat_mode:
-		if not _history.is_empty() and (_history[_history.size() - 1] as String).begins_with(TYPING_BASE):
-			_history[_history.size() - 1] = TYPING_BASE + ".".repeat(dots)
-			_refresh_log()
-		dots = (dots + 1) % 4
-		await get_tree().create_timer(0.4).timeout
-
-
-func _stop_typing_indicator() -> void:
-	_typing_id += 1   # break any running _animate_typing loop
-	if _history.is_empty():
-		return
-	var last := _history[_history.size() - 1] as String
-	if last.begins_with(TYPING_BASE) or last.begins_with(ERASE_BASE):
-		_history.pop_back()
-		_refresh_log()
-
-
-func _write(line: String) -> void:
-	_history.append(line)
-	while _history.size() > 16:
-		_history.pop_front()
-	_refresh_log()
-
-
-func _set_header(text: String) -> void:
-	if _header != null:
-		_header.text = text
-
-
-func _idle_header() -> String:
-	var text := "%s // %s" % [HEADER_IDLE, GameClock.datetime_string(false)]
-	_last_idle_header = text
-	return text
-
-
-func _show_transcript() -> void:
-	if _chat == null or not _chat.has_saved_conversation():
-		_write("rostik.icq: пусто")
-		return
-	_write("--- rostik.icq ---")
-	for line in _chat.get_transcript_lines():
-		_write(line)
-
-
-func _cat_file(name: String) -> void:
-	var lname := name.to_lower()
-	if lname == "rostik.icq" or lname == "rostik":
-		_show_transcript()
-		return
-	# Files Ростик sent (case-insensitive match).
-	for f in _received_files:
-		if str(f).to_lower() == lname:
-			_write("--- " + str(f) + " ---")
-			for line in str(_received_files[f]).split("\n", false):
-				_write(line)
-			return
-	# A few canned built-ins for flavour.
-	match lname:
-		"room45.log":
-			_write("...system log truncated...")
-			_write("last entry: signal lost 03:14")
-		"antenna.cfg":
-			_write("freq=104.2")
-			_write("gain=auto")
-			_write("status=waiting")
-		"petard_box.txt":
-			_write("КОРСАР-1: 20 шт")
-			_write("хранить в сухом месте")
-		_:
-			_write("cat: " + name + ": нет такого файла")
-
-
-func _receive_file(name: String, content: String) -> void:
-	_received_files[name] = content
-	_save_files()
-	_blink_activity_once()
-	_play_message_chime()
-	_write("* Ростик отправляет " + name)
-	_write("  набери 'cat " + name + "' чтобы открыть")
+func trigger_world_event(name: String) -> void:
+	_trigger_event(name.strip_edges().to_lower())
 
 
 func _trigger_event(ev: String) -> void:
 	match ev:
 		"свет", "light", "lights":
-			_write("* ...свет в комнате мигнул*")
 			_flicker_room_lights()
 		"звонок", "ring", "call", "phone":
-			_write("* ...где-то зазвонило*")
 			_play_ring()
 			_flicker_room_lights()
 		_:
@@ -1274,71 +712,3 @@ func _flicker_room_lights() -> void:
 		tw.tween_property(light, "light_energy", base, 0.06)
 		tw.tween_property(light, "light_energy", base * 0.2, 0.05)
 		tw.tween_property(light, "light_energy", base, 0.10)
-
-
-func _save_files() -> void:
-	var f := FileAccess.open(FILES_SAVE, FileAccess.WRITE)
-	if f == null:
-		return
-	f.store_string(JSON.stringify(_received_files))
-	f.close()
-
-
-func _load_files() -> void:
-	if not FileAccess.file_exists(FILES_SAVE):
-		return
-	var f := FileAccess.open(FILES_SAVE, FileAccess.READ)
-	if f == null:
-		return
-	var data: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
-	if data is Dictionary:
-		_received_files = data
-
-
-func _now() -> String:
-	return GameClock.time_string(false)
-
-
-func _refresh_log() -> void:
-	if _log == null:
-		return
-	if not _powered_on:
-		_log.text = ""
-		return
-	var lines := PackedStringArray()
-	for item in _history:
-		lines.append(_format_log_line(item))
-	_log.text = "\n".join(lines)
-
-
-## Colour a log line by who "said" it (BBCode). User text is escaped so stray
-## brackets (timestamps, file contents) don't get parsed as tags.
-func _format_log_line(raw: String) -> String:
-	var color := "2bff45"
-	var italic := false
-	if raw.begins_with(TYPING_BASE) or raw.begins_with(ERASE_BASE):
-		color = "4a8a52"
-		italic = true
-	elif "Rostik>" in raw:
-		color = "5cff70"
-	elif "you>" in raw:
-		color = "37c24d"
-	elif raw.begins_with("*") or raw.begins_with("(") or raw.begins_with("---"):
-		color = "7aa882"
-	var esc := raw.replace("[", "[lb]")
-	var styled := "[color=#" + color + "]" + esc + "[/color]"
-	if italic:
-		styled = "[i]" + styled + "[/i]"
-	return styled
-
-
-func _refresh_prompt_line() -> void:
-	if _prompt_line == null:
-		return
-	if not _powered_on:
-		_prompt_line.text = ""
-		return
-	var cursor := ("_" if _cursor_on else " ") if _active else ""
-	var prefix := "you> " if _chat_mode else "user@AcerAlb:~$ "
-	_prompt_line.text = prefix + _current_command + cursor

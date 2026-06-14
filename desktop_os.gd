@@ -5,8 +5,14 @@ extends Control
 ## boot/login sequence, and a subtle CRT overlay. Built in code (no .tscn).
 ## The hardware host instantiates this via preload(...).new().
 
+signal world_event(name: String)
+
 const WindowFrameScript := preload("res://window_frame.gd")
 const TaskbarScript := preload("res://taskbar.gd")
+const FileStoreScript := preload("res://file_store.gd")
+const IcqAppScript := preload("res://icq_app.gd")
+const ExplorerAppScript := preload("res://explorer_app.gd")
+const NotepadAppScript := preload("res://notepad_app.gd")
 const BootLogoScript := preload("res://shindows_boot_logo.gd")
 const BootBarScript := preload("res://shindows_boot_bar.gd")
 const LoginBackgroundScript := preload("res://shindows_login_background.gd")
@@ -26,12 +32,19 @@ var _splash_bar: Control
 var _login: Control
 var _flicker: ColorRect
 var _windows: Dictionary = {}      # window_id (String) -> WindowFrame instance
+var _file_store
+var _icq_app
+var _icq_attention_timer: Timer
+var _icq_attention_visible := false
 
 
 func _ready() -> void:
 	# Top-left anchor (equal opposite anchors) so our explicit _fit_to_viewport()
 	# size is respected and not overridden by the layout system.
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_file_store = FileStoreScript.new()
+	_file_store.name = "FileStore"
+	add_child(_file_store)
 	_build_wallpaper()
 	_build_desktop_icons()
 
@@ -95,12 +108,18 @@ func _build_desktop_icons() -> void:
 	_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_icons)
 
-	var about_icon := Button.new()
-	about_icon.text = "О системе"
-	about_icon.custom_minimum_size = Vector2(96, 40)
-	about_icon.focus_mode = Control.FOCUS_NONE
-	about_icon.pressed.connect(_open_about)
-	_icons.add_child(about_icon)
+	_add_desktop_icon("Мой компьютер", _open_explorer)
+	_add_desktop_icon("Аська", _open_icq)
+	_add_desktop_icon("О системе", _open_about)
+
+
+func _add_desktop_icon(title: String, pressed: Callable) -> void:
+	var icon := Button.new()
+	icon.text = title
+	icon.custom_minimum_size = Vector2(108, 42)
+	icon.focus_mode = Control.FOCUS_NONE
+	icon.pressed.connect(pressed)
+	_icons.add_child(icon)
 
 
 # --- Taskbar + Start menu ----------------------------------------------------
@@ -110,14 +129,22 @@ func _build_taskbar() -> void:
 	add_child(_taskbar)
 	_taskbar.start_pressed.connect(_on_start_pressed)
 	_taskbar.window_button_pressed.connect(_on_taskbar_window_pressed)
+	_taskbar.tray_button_pressed.connect(_on_tray_button_pressed)
+	_taskbar.add_tray_button("icq", "АС")
+
+	_icq_attention_timer = Timer.new()
+	_icq_attention_timer.name = "IcqAttentionTimer"
+	_icq_attention_timer.wait_time = 0.45
+	_icq_attention_timer.timeout.connect(_on_icq_attention_timer_timeout)
+	add_child(_icq_attention_timer)
 
 
 func _build_start_menu() -> void:
 	_start_menu = Panel.new()
 	_start_menu.name = "StartMenu"
-	_start_menu.size = Vector2(220, 160)
+	_start_menu.size = Vector2(230, 190)
 	var vp := get_viewport_rect().size
-	_start_menu.position = Vector2(4, vp.y - 34 - 160)
+	_start_menu.position = Vector2(4, vp.y - 34 - _start_menu.size.y)
 	_start_menu.visible = false
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.95, 0.95, 0.97)
@@ -132,13 +159,19 @@ func _build_start_menu() -> void:
 	vb.offset_bottom = -8
 	_start_menu.add_child(vb)
 
-	var about := Button.new()
-	about.text = "О системе Shindows XP"
-	about.focus_mode = Control.FOCUS_NONE
-	about.pressed.connect(func():
+	_add_start_button(vb, "Мой компьютер", _open_explorer)
+	_add_start_button(vb, "Аська", _open_icq)
+	_add_start_button(vb, "О системе Shindows XP", _open_about)
+
+
+func _add_start_button(container: Container, title: String, pressed: Callable) -> void:
+	var button := Button.new()
+	button.text = title
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(func():
 		_start_menu.visible = false
-		_open_about())
-	vb.add_child(about)
+		pressed.call())
+	container.add_child(button)
 
 
 func _on_start_pressed() -> void:
@@ -171,17 +204,25 @@ func open_window(id: String, title: String, win_size: Vector2, icon: Texture2D, 
 func _focus_window(frame) -> void:
 	frame.move_to_front()
 	_taskbar.set_active(frame.window_id)
+	_sync_window_activity()
+	if frame.window_id == "icq":
+		_set_icq_attention(false)
 
 
 func _on_window_close(frame) -> void:
 	_taskbar.remove_window_button(frame.window_id)
 	_windows.erase(frame.window_id)
+	if frame.window_id == "icq":
+		_icq_app = null
+		_set_icq_attention(false)
 	frame.queue_free()
+	_sync_window_activity()
 
 
 func _on_window_minimize(frame) -> void:
 	frame.visible = false
 	_taskbar.set_active("")
+	_sync_window_activity()
 
 
 func _on_taskbar_window_pressed(window_id: String) -> void:
@@ -204,6 +245,14 @@ func _topmost_window():
 	return top
 
 
+func _sync_window_activity() -> void:
+	if _icq_app == null or not _icq_app.has_method("set_window_active"):
+		return
+	var top = _topmost_window()
+	var active := top != null and top.window_id == "icq"
+	_icq_app.set_window_active(active)
+
+
 # --- About window (placeholder app to test windowing) ------------------------
 func _open_about() -> void:
 	var label := Label.new()
@@ -211,6 +260,88 @@ func _open_about() -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	open_window("about", "О системе Shindows XP", Vector2(360, 220), null, label)
+
+
+# --- Apps ---------------------------------------------------------------------
+func _open_icq() -> void:
+	if _windows.has("icq"):
+		var existing = _windows["icq"]
+		existing.visible = true
+		_focus_window(existing)
+		if _icq_app != null and _icq_app.has_method("grab_input_focus"):
+			_icq_app.grab_input_focus()
+		return
+
+	var app = IcqAppScript.new()
+	app.setup(_file_store)
+	app.world_event.connect(func(name): world_event.emit(str(name)))
+	app.attention.connect(_on_icq_attention)
+	_icq_app = app
+	open_window("icq", "Аська - Ростик", Vector2(540, 430), null, app)
+	app.call_deferred("grab_input_focus")
+
+
+func _open_explorer() -> void:
+	if _windows.has("explorer"):
+		var existing = _windows["explorer"]
+		existing.visible = true
+		_focus_window(existing)
+		return
+
+	var app = ExplorerAppScript.new()
+	app.setup(_file_store, self)
+	app.open_file_requested.connect(open_notepad_file)
+	open_window("explorer", "Мой компьютер", Vector2(560, 380), null, app)
+
+
+func open_notepad_file(name: String) -> void:
+	var window_id := "notepad:" + name.to_lower()
+	if _windows.has(window_id):
+		var existing = _windows[window_id]
+		existing.visible = true
+		_focus_window(existing)
+		return
+
+	var app = NotepadAppScript.new()
+	app.setup(_file_store)
+	app.open_file(name)
+	app.title_changed.connect(func(title):
+		if _windows.has(window_id):
+			_windows[window_id].set_title(title))
+	open_window(window_id, app.get_window_title(), Vector2(520, 360), null, app)
+
+
+func _on_tray_button_pressed(tray_id: String) -> void:
+	if tray_id == "icq":
+		_open_icq()
+
+
+func _on_icq_attention() -> void:
+	var frame = _windows.get("icq", null)
+	if frame != null and frame.visible and frame == _topmost_window():
+		return
+	_set_icq_attention(true)
+
+
+func _set_icq_attention(active: bool) -> void:
+	if _taskbar == null:
+		return
+	if not active:
+		_icq_attention_visible = false
+		_taskbar.set_tray_attention("icq", false)
+		if _icq_attention_timer != null:
+			_icq_attention_timer.stop()
+		return
+	if _icq_attention_timer != null and _icq_attention_timer.is_stopped():
+		_icq_attention_timer.start()
+	_icq_attention_visible = true
+	_taskbar.set_tray_attention("icq", true)
+
+
+func _on_icq_attention_timer_timeout() -> void:
+	_icq_attention_visible = not _icq_attention_visible
+	if _taskbar != null:
+		_taskbar.set_tray_attention("icq", _icq_attention_visible)
 
 
 # --- Clock -------------------------------------------------------------------
@@ -490,6 +621,8 @@ func _on_login_clicked() -> void:
 func set_powered(on: bool) -> void:
 	if on:
 		return
+	_icq_app = null
+	_set_icq_attention(false)
 	for id in _windows.keys():
 		(_windows[id]).queue_free()
 		_taskbar.remove_window_button(id)
