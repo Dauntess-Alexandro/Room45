@@ -276,7 +276,7 @@ func _build_viewport() -> void:
 
 	_viewport = SubViewport.new()
 	_viewport.name = "DesktopViewport"
-	# Render the RoomOS screen at the player's chosen game resolution so the
+	# Render the Shindows XP screen at the player's chosen game resolution so the
 	# seated fullscreen view is crisp and matches the rest of the game.
 	_viewport.size = DisplaySettings.get_resolution()
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -854,13 +854,13 @@ func _boot_sequence() -> void:
 		return
 	if not await _boot_write(boot_id, "Loading ROOM45.SYS", 0.52, true):
 		return
-	if not await _boot_write(boot_id, "Starting RoomOS...", 0.48):
+	if not await _boot_write(boot_id, "Starting Shindows XP...", 0.48):
 		return
 	if _desktop != null:
 		_desktop.run_os_boot()
 	_tween_screen_emission(1.4, 0.35)
 	_booting = false
-	print("[ROOMOS] bios done -> os boot")
+	print("[SHINDOWS] bios done -> os boot")
 
 
 func _handle_key(event: InputEventKey) -> void:

@@ -3,7 +3,7 @@ extends Node
 ##
 ## RESOLUTIONS holds popular presets; the player's native screen resolution is
 ## added automatically at startup if it isn't already listed. The chosen
-## resolution drives both the game window and the in-world RoomOS screen
+## resolution drives both the game window and the in-world Shindows XP screen
 ## (computer_terminal.gd sizes its SubViewport to get_resolution()).
 
 signal settings_applied

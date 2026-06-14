@@ -1,12 +1,18 @@
 class_name DesktopOS
 extends Control
-## The fake Windows-XP-style shell ("RoomOS") that runs inside the monitor's
+## The fake XP-flavored shell ("Shindows XP") that runs inside the monitor's
 ## SubViewport. Owns wallpaper, desktop icons, window manager, taskbar, the
 ## boot/login sequence, and a subtle CRT overlay. Built in code (no .tscn).
 ## The hardware host instantiates this via preload(...).new().
 
 const WindowFrameScript := preload("res://window_frame.gd")
 const TaskbarScript := preload("res://taskbar.gd")
+const BootLogoScript := preload("res://shindows_boot_logo.gd")
+const BootBarScript := preload("res://shindows_boot_bar.gd")
+const LoginBackgroundScript := preload("res://shindows_login_background.gd")
+const PCAvatarScript := preload("res://shindows_pc_avatar.gd")
+const LoginFont := preload("res://fonts/Perfect DOS VGA 437 Win.ttf")
+const WALLPAPER_PATH := "res://wallpaper.png"
 
 var _wallpaper: Control
 var _icons: Control
@@ -16,7 +22,7 @@ var _start_menu: Panel
 var _boot_overlay: ColorRect
 var _bios_label: Label
 var _splash: Control
-var _splash_bar: ProgressBar
+var _splash_bar: Control
 var _login: Control
 var _flicker: ColorRect
 var _windows: Dictionary = {}      # window_id (String) -> WindowFrame instance
@@ -63,18 +69,22 @@ func _build_wallpaper() -> void:
 	_wallpaper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_wallpaper)
 
-	var sky := ColorRect.new()
-	sky.set_anchors_preset(Control.PRESET_FULL_RECT)
-	sky.color = Color(0.25, 0.47, 0.86)
-	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_wallpaper.add_child(sky)
+	var desktop_texture := load(WALLPAPER_PATH) as Texture2D
+	if desktop_texture == null:
+		var fallback := ColorRect.new()
+		fallback.set_anchors_preset(Control.PRESET_FULL_RECT)
+		fallback.color = Color(0.25, 0.47, 0.86)
+		fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_wallpaper.add_child(fallback)
+		return
 
-	var hill := ColorRect.new()
-	hill.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	hill.offset_top = -220
-	hill.color = Color(0.33, 0.55, 0.20)
-	hill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_wallpaper.add_child(hill)
+	var image := TextureRect.new()
+	image.texture = desktop_texture
+	image.set_anchors_preset(Control.PRESET_FULL_RECT)
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wallpaper.add_child(image)
 
 
 func _build_desktop_icons() -> void:
@@ -123,7 +133,7 @@ func _build_start_menu() -> void:
 	_start_menu.add_child(vb)
 
 	var about := Button.new()
-	about.text = "О системе RoomOS"
+	about.text = "О системе Shindows XP"
 	about.focus_mode = Control.FOCUS_NONE
 	about.pressed.connect(func():
 		_start_menu.visible = false
@@ -197,10 +207,10 @@ func _topmost_window():
 # --- About window (placeholder app to test windowing) ------------------------
 func _open_about() -> void:
 	var label := Label.new()
-	label.text = "RoomOS\nверсия 0.1\n\nВыдуманная система\nдля комнаты 45."
+	label.text = "Shindows XP\nверсия 0.1\n\nВыдуманная система\nдля комнаты 45."
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	open_window("about", "О системе RoomOS", Vector2(360, 220), null, label)
+	open_window("about", "О системе Shindows XP", Vector2(360, 220), null, label)
 
 
 # --- Clock -------------------------------------------------------------------
@@ -243,51 +253,211 @@ func _build_boot_overlay() -> void:
 func _build_splash() -> Control:
 	var c := Control.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color.BLACK
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(bg)
+
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.add_child(center)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 16)
-	center.add_child(vb)
-	var title := Label.new()
-	title.text = "RoomOS"
-	title.add_theme_font_size_override("font_size", 48)
-	title.add_theme_color_override("font_color", Color(0.9, 0.95, 1.0))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(title)
-	_splash_bar = ProgressBar.new()
-	_splash_bar.custom_minimum_size = Vector2(280, 18)
-	_splash_bar.show_percentage = false
-	vb.add_child(_splash_bar)
+
+	var group := Control.new()
+	group.custom_minimum_size = Vector2(980, 650)
+	center.add_child(group)
+
+	var logo = BootLogoScript.new()
+	logo.position = Vector2(330, 8)
+	logo.size = Vector2(390, 260)
+	group.add_child(logo)
+
+	var maker := Label.new()
+	maker.text = "Shicrosoft"
+	maker.position = Vector2(68, 286)
+	maker.add_theme_font_size_override("font_size", 42)
+	maker.add_theme_font_override("font", LoginFont)
+	maker.add_theme_color_override("font_color", Color(0.88, 0.88, 0.90))
+	maker.add_theme_color_override("font_outline_color", Color.BLACK)
+	maker.add_theme_constant_override("outline_size", 2)
+	group.add_child(maker)
+
+	var maker_tm := Label.new()
+	maker_tm.text = "TM"
+	maker_tm.position = Vector2(340, 286)
+	maker_tm.add_theme_font_size_override("font_size", 22)
+	maker_tm.add_theme_font_override("font", LoginFont)
+	maker_tm.add_theme_color_override("font_color", Color.WHITE)
+	group.add_child(maker_tm)
+
+	var title := HBoxContainer.new()
+	title.position = Vector2(60, 330)
+	title.add_theme_constant_override("separation", 16)
+	group.add_child(title)
+
+	var shindows := Label.new()
+	shindows.text = "Shindows"
+	shindows.add_theme_font_size_override("font_size", 118)
+	shindows.add_theme_font_override("font", LoginFont)
+	shindows.add_theme_color_override("font_color", Color.WHITE)
+	shindows.add_theme_color_override("font_outline_color", Color.BLACK)
+	shindows.add_theme_constant_override("outline_size", 3)
+	title.add_child(shindows)
+
+	var xp := Label.new()
+	xp.text = "XP"
+	xp.add_theme_font_size_override("font_size", 118)
+	xp.add_theme_font_override("font", LoginFont)
+	xp.add_theme_color_override("font_color", Color(1.0, 0.24, 0.04))
+	xp.add_theme_color_override("font_outline_color", Color.BLACK)
+	xp.add_theme_constant_override("outline_size", 3)
+	title.add_child(xp)
+
+	var xp_tm := Label.new()
+	xp_tm.text = "TM"
+	xp_tm.add_theme_font_size_override("font_size", 28)
+	xp_tm.add_theme_font_override("font", LoginFont)
+	xp_tm.add_theme_color_override("font_color", Color.WHITE)
+	title.add_child(xp_tm)
+
+	_splash_bar = BootBarScript.new()
+	_splash_bar.position = Vector2(210, 520)
+	_splash_bar.size = Vector2(560, 54)
+	group.add_child(_splash_bar)
 	return c
 
 
 func _build_login() -> Control:
 	var c := Control.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
+	var bg = LoginBackgroundScript.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.10, 0.26, 0.55)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(bg)
+
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.add_child(center)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
-	center.add_child(vb)
+
+	var group := Control.new()
+	group.custom_minimum_size = Vector2(1180, 710)
+	center.add_child(group)
+
+	var left_logo = BootLogoScript.new()
+	left_logo.position = Vector2(290, 118)
+	left_logo.size = Vector2(190, 150)
+	group.add_child(left_logo)
+
+	var title := HBoxContainer.new()
+	title.position = Vector2(142, 275)
+	title.add_theme_constant_override("separation", 10)
+	group.add_child(title)
+
+	var shindows := Label.new()
+	shindows.text = "Shindows"
+	_style_login_label(shindows, 72, Color.WHITE, true)
+	title.add_child(shindows)
+
+	var xp := Label.new()
+	xp.text = "XP"
+	_style_login_label(xp, 72, Color(1.0, 0.36, 0.03), true)
+	title.add_child(xp)
+
 	var hint := Label.new()
-	hint.text = "Войти в RoomOS"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_color_override("font_color", Color(1, 1, 1))
-	vb.add_child(hint)
+	hint.text = "To begin, click your user name"
+	hint.position = Vector2(70, 385)
+	_style_login_label(hint, 30, Color.WHITE)
+	group.add_child(hint)
+
+	var divider := ColorRect.new()
+	divider.position = Vector2(610, 120)
+	divider.size = Vector2(3, 430)
+	divider.color = Color(0.78, 0.86, 1.0, 0.35)
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	group.add_child(divider)
+
 	var user_btn := Button.new()
-	user_btn.text = "Хозяин"
-	user_btn.custom_minimum_size = Vector2(160, 48)
+	user_btn.name = "XP-PC"
+	user_btn.text = ""
+	user_btn.position = Vector2(675, 255)
+	user_btn.size = Vector2(320, 118)
 	user_btn.focus_mode = Control.FOCUS_NONE
+	user_btn.flat = true
+	user_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	user_btn.add_theme_stylebox_override("normal", _login_button_style(Color(0.18, 0.38, 0.95, 0.0)))
+	user_btn.add_theme_stylebox_override("hover", _login_button_style(Color(0.65, 0.78, 1.0, 0.25)))
+	user_btn.add_theme_stylebox_override("pressed", _login_button_style(Color(0.25, 0.44, 0.95, 0.32)))
 	user_btn.pressed.connect(_on_login_clicked)
-	vb.add_child(user_btn)
+	group.add_child(user_btn)
+
+	var avatar = PCAvatarScript.new()
+	avatar.position = Vector2(8, 11)
+	avatar.size = Vector2(96, 96)
+	user_btn.add_child(avatar)
+
+	var user_name := Label.new()
+	user_name.text = "XP-PC"
+	user_name.position = Vector2(134, 33)
+	_style_login_label(user_name, 40, Color.WHITE)
+	user_btn.add_child(user_name)
+
+	var power_icon := Button.new()
+	power_icon.text = ""
+	power_icon.position = Vector2(28, 610)
+	power_icon.size = Vector2(62, 62)
+	power_icon.focus_mode = Control.FOCUS_NONE
+	power_icon.flat = true
+	power_icon.add_theme_stylebox_override("normal", _power_button_style())
+	group.add_child(power_icon)
+
+	var power_symbol := Label.new()
+	power_symbol.text = "I"
+	power_symbol.position = Vector2(21, 7)
+	_style_login_label(power_symbol, 42, Color.WHITE)
+	power_icon.add_child(power_symbol)
+
+	var power_text := Label.new()
+	power_text.text = "Turn off computer"
+	power_text.position = Vector2(108, 622)
+	_style_login_label(power_text, 34, Color.WHITE)
+	group.add_child(power_text)
+
+	var footer := Label.new()
+	footer.text = "After you log on, you can add or change accounts.\nJust go to Control Panel and click User Accounts."
+	footer.position = Vector2(680, 620)
+	_style_login_label(footer, 24, Color.WHITE)
+	group.add_child(footer)
 	return c
+
+
+func _style_login_label(label: Label, font_size: int, color: Color, outlined := false) -> void:
+	label.add_theme_font_override("font", LoginFont)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	if outlined:
+		label.add_theme_color_override("font_outline_color", Color(0.03, 0.08, 0.36, 0.9))
+		label.add_theme_constant_override("outline_size", 2)
+
+
+func _login_button_style(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.border_color = Color(0.75, 0.88, 1.0, minf(color.a + 0.15, 1.0))
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	return style
+
+
+func _power_button_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.88, 0.18, 0.08)
+	style.border_color = Color.WHITE
+	style.border_width_left = 3
+	style.border_width_top = 3
+	style.border_width_right = 3
+	style.border_width_bottom = 3
+	return style
 
 
 ## Called by the hardware host for each BIOS line (before the OS boot).
@@ -303,10 +473,9 @@ func print_bios(line: String) -> void:
 func run_os_boot() -> void:
 	_bios_label.visible = false
 	_splash.visible = true
-	_splash_bar.value = 0.0
-	var tw := create_tween()
-	tw.tween_property(_splash_bar, "value", 100.0, 2.2)
-	await tw.finished
+	if _splash_bar.has_method("restart"):
+		_splash_bar.restart()
+	await get_tree().create_timer(2.2).timeout
 	_splash.visible = false
 	_login.visible = true
 
@@ -314,7 +483,7 @@ func run_os_boot() -> void:
 func _on_login_clicked() -> void:
 	_login.visible = false
 	_boot_overlay.visible = false
-	print("[ROOMOS] desktop ready")
+	print("[SHINDOWS] desktop ready")
 
 
 ## Power off: clear everything back to a black screen so the next boot starts clean.
