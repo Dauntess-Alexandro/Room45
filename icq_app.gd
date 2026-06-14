@@ -11,15 +11,8 @@ const TYPING_BASE := "Ростик печатает"
 const ERASE_BASE := "Ростик стирает"
 const BURST_PAUSE_MIN := 1.4
 const BURST_PAUSE_MAX := 3.0
-const DROPOUT_CHANCE := 0.10
 const ERASE_CHANCE := 0.22
 const MAX_LOG_LINES := 48
-const DROPOUT_EXCUSES := [
-	"сорян, инет отвалился",
-	"модем опять пищит как бешеный",
-	"меня мама с телефона согнала",
-	"я тут, не пропадай",
-]
 
 var _file_store
 var _chat: RostikChat
@@ -199,29 +192,6 @@ func _handle_chat_input(text: String) -> void:
 	_play_send_blip()
 	_chat_waiting = true
 	_set_status("Ростик [печатает...]")
-	if randf() < DROPOUT_CHANCE:
-		_simulate_dropout(text)
-	else:
-		_start_typing_indicator()
-		if _chat != null:
-			_chat.send_message(text)
-
-
-func _simulate_dropout(text: String) -> void:
-	_delivery_id += 1
-	var id := _delivery_id
-	_write("* message not delivered")
-	_write("* reconnecting...")
-	_set_status("Ростик [не в сети]")
-	_play_error_buzz()
-	await get_tree().create_timer(randf_range(5.0, 9.0)).timeout
-	if not _is_delivery_current(id):
-		return
-	_set_status("Ростик [в сети]")
-	_play_message_chime()
-	_write("[%s] Rostik> %s" % [_now(), DROPOUT_EXCUSES[randi() % DROPOUT_EXCUSES.size()]])
-	_notify_attention()
-	_set_status("Ростик [печатает...]")
 	_start_typing_indicator()
 	if _chat != null:
 		_chat.send_message(text)
@@ -246,8 +216,8 @@ func _on_rostik_error(message: String) -> void:
 	if not _online:
 		return
 	_play_error_buzz()
-	_set_status("Ростик [не в сети]")
-	_write("* " + message)
+	_set_status("ошибка API/сети")
+	_write("* ошибка API/сети: " + message)
 
 
 func _parse_rostik(text: String) -> Dictionary:
