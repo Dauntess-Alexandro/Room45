@@ -16,7 +16,7 @@ const DRIVE_CROSSFADE_TIME := 0.35
 @export var player_path: NodePath
 @export var crosshair_path: NodePath
 @export var prompt_path: NodePath
-@export var viewport_size := Vector2i(512, 384)
+@export var viewport_size := Vector2i(1024, 768)
 
 var _screen: MeshInstance3D
 var _power_led: Node3D
@@ -29,6 +29,10 @@ var _crosshair: Control
 var _prompt: Control
 var _prompt_label: Label
 var _viewport: SubViewport
+var _screen_layer: CanvasLayer
+var _screen_container: SubViewportContainer
+var _desktop                       # DesktopOS instance (dynamic)
+const DesktopOSScript := preload("res://desktop_os.gd")
 var _log: RichTextLabel
 var _prompt_line: Label
 var _header: Label
@@ -113,9 +117,6 @@ func _ready() -> void:
 	_setup_boot_audio()
 	_setup_power_led()
 	_setup_activity_led()
-	_setup_chat()
-	_setup_game_clock()
-	_setup_cursor_blink()
 	_set_powered(false)
 
 
@@ -139,10 +140,6 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		close_terminal()
-		get_viewport().set_input_as_handled()
-		return
-	if event is InputEventKey and event.pressed:
-		_handle_key(event)
 		get_viewport().set_input_as_handled()
 
 
@@ -186,9 +183,7 @@ func open_terminal(_by: Node = null) -> void:
 		_crosshair.visible = false
 	if _prompt != null:
 		_prompt.visible = false
-	_current_command = ""
-	_refresh_prompt_line()
-	_write("session opened. type 'help' or 'exit'.")
+	_show_screen_layer(true)
 
 
 func toggle_power(_by: Node = null) -> void:
@@ -220,6 +215,8 @@ func power_off() -> void:
 func _set_powered(value: bool) -> void:
 	var had_power := _powered_on or _booting
 	_powered_on = value
+	if _desktop != null:
+		_desktop.set_powered(value)
 	if not value:
 		_set_screen_emission(0.0)
 		if _beep_player != null:
@@ -250,15 +247,7 @@ func close_terminal() -> void:
 	if not _active:
 		return
 	_active = false
-	_chat_mode = false
-	_chat_waiting = false
-	_delivery_id += 1
-	_stop_typing_indicator()
-	if _chat != null:
-		_chat.cancel()
-	_set_header(_idle_header())
-	_current_command = ""
-	_refresh_prompt_line()
+	_show_screen_layer(false)
 	if _player != null:
 		_player.set_physics_process(true)
 		_player.set_process_unhandled_input(true)
@@ -267,110 +256,43 @@ func close_terminal() -> void:
 	if _prompt != null:
 		_prompt.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	_write("session closed.")
 
 
 func _build_viewport() -> void:
+	_screen_layer = CanvasLayer.new()
+	_screen_layer.name = "ScreenView"
+	_screen_layer.layer = 10
+	add_child(_screen_layer)
+
+	_screen_container = SubViewportContainer.new()
+	_screen_container.name = "ScreenContainer"
+	_screen_container.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_screen_container.stretch = true
+	# Drawn (so the SubViewport keeps rendering for the 3D monitor) but invisible
+	# and click-through until we "sit down".
+	_screen_container.modulate.a = 0.0
+	_screen_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen_layer.add_child(_screen_container)
+
 	_viewport = SubViewport.new()
-	_viewport.name = "TerminalViewport"
-	_viewport.size = viewport_size
+	_viewport.name = "DesktopViewport"
+	# Render the RoomOS screen at the player's chosen game resolution so the
+	# seated fullscreen view is crisp and matches the rest of the game.
+	_viewport.size = DisplaySettings.get_resolution()
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(_viewport)
+	_viewport.gui_disable_input = false
+	_screen_container.add_child(_viewport)
 
-	var root := Control.new()
-	root.name = "Root"
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_viewport.add_child(root)
+	_desktop = DesktopOSScript.new()
+	_desktop.name = "DesktopOS"
+	_viewport.add_child(_desktop)
 
-	var font := _resolve_font()
 
-	var bg := ColorRect.new()
-	bg.name = "Background"
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.01, 0.03, 0.01, 1.0)   # very dark green, not pure black
-	root.add_child(bg)
-
-	_header = Label.new()
-	_header.name = "Header"
-	_header.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_header.offset_left = 22.0
-	_header.offset_top = 8.0
-	_header.offset_right = -18.0
-	_header.offset_bottom = 30.0
-	_header.add_theme_color_override("font_color", Color(0.45, 1.0, 0.5, 1.0))
-	_header.add_theme_font_override("font", font)
-	_header.add_theme_font_size_override("font_size", 14)
-	root.add_child(_header)
-
-	_header_rule = ColorRect.new()
-	_header_rule.name = "HeaderRule"
-	_header_rule.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_header_rule.offset_left = 22.0
-	_header_rule.offset_top = 31.0
-	_header_rule.offset_right = -18.0
-	_header_rule.offset_bottom = 32.0
-	_header_rule.color = Color(0.15, 0.55, 0.22, 0.55)
-	_header_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_header_rule)
-
-	_log = RichTextLabel.new()
-	_log.name = "Log"
-	_log.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_log.offset_left = 22.0
-	_log.offset_top = 36.0
-	_log.offset_right = -18.0
-	_log.offset_bottom = -52.0
-	_log.bbcode_enabled = true
-	_log.scroll_following = true
-	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_log.add_theme_color_override("default_color", Color(0.17, 1.0, 0.27, 1.0))
-	_log.add_theme_font_override("normal_font", font)
-	_log.add_theme_font_size_override("normal_font_size", 16)
-	# Soft green halo behind the text = phosphor glow.
-	_log.add_theme_color_override("font_shadow_color", Color(0.1, 1.0, 0.2, 0.33))
-	_log.add_theme_constant_override("shadow_offset_x", 0)
-	_log.add_theme_constant_override("shadow_offset_y", 0)
-	_log.add_theme_constant_override("shadow_outline_size", 3)
-	root.add_child(_log)
-
-	_prompt_line = Label.new()
-	_prompt_line.name = "PromptLine"
-	_prompt_line.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_prompt_line.offset_left = 22.0
-	_prompt_line.offset_top = -42.0
-	_prompt_line.offset_right = -18.0
-	_prompt_line.offset_bottom = -12.0
-	_prompt_line.add_theme_color_override("font_color", Color(0.17, 1.0, 0.27, 1.0))
-	_prompt_line.add_theme_color_override("font_shadow_color", Color(0.1, 1.0, 0.2, 0.33))
-	_prompt_line.add_theme_constant_override("shadow_offset_x", 0)
-	_prompt_line.add_theme_constant_override("shadow_offset_y", 0)
-	_prompt_line.add_theme_font_override("font", font)
-	_prompt_line.add_theme_font_size_override("font_size", 16)
-	root.add_child(_prompt_line)
-
-	# --- CRT overlays (drawn on top, no shader) ---
-	_scanlines = TextureRect.new()
-	_scanlines.name = "Scanlines"
-	_scanlines.texture = _make_scanline_texture()
-	_scanlines.stretch_mode = TextureRect.STRETCH_TILE
-	_scanlines.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_scanlines.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_scanlines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_scanlines)
-
-	_vignette = TextureRect.new()
-	_vignette.name = "Vignette"
-	_vignette.texture = _make_vignette_texture(160, 120)
-	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_vignette)
-
-	_flicker_layer = ColorRect.new()
-	_flicker_layer.name = "Flicker"
-	_flicker_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_flicker_layer.color = Color(0.0, 0.0, 0.0, 0.0)
-	_flicker_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_flicker_layer)
+func _show_screen_layer(seated: bool) -> void:
+	if _screen_container == null:
+		return
+	_screen_container.modulate.a = 1.0 if seated else 0.0
+	_screen_container.mouse_filter = Control.MOUSE_FILTER_STOP if seated else Control.MOUSE_FILTER_IGNORE
 
 
 func _resolve_font() -> Font:
@@ -886,7 +808,8 @@ func _boot_write(boot_id: int, line: String, delay: float, activity_blink := fal
 		return false
 	if activity_blink:
 		_blink_activity_once()
-	_write(line)
+	if _desktop != null:
+		_desktop.print_bios(line)
 	await get_tree().create_timer(delay).timeout
 	return _is_boot_current(boot_id)
 
@@ -931,18 +854,13 @@ func _boot_sequence() -> void:
 		return
 	if not await _boot_write(boot_id, "Loading ROOM45.SYS", 0.52, true):
 		return
-	if not await _boot_write(boot_id, "Starting CRT terminal...", 0.48):
+	if not await _boot_write(boot_id, "Starting RoomOS...", 0.48):
 		return
-	_write("CRT online")
-	_set_header(_idle_header())
-	if _chat != null and _chat.has_saved_conversation():
-		_write("* аська: ростик писал, пока тебя не было")
-		_write("  набери 'chat' чтобы открыть")
-	else:
-		_write("press [E] near the monitor to focus")
+	if _desktop != null:
+		_desktop.run_os_boot()
 	_tween_screen_emission(1.4, 0.35)
 	_booting = false
-	_refresh_prompt_line()
+	print("[ROOMOS] bios done -> os boot")
 
 
 func _handle_key(event: InputEventKey) -> void:
