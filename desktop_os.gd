@@ -1,0 +1,378 @@
+class_name DesktopOS
+extends Control
+## The fake Windows-XP-style shell ("RoomOS") that runs inside the monitor's
+## SubViewport. Owns wallpaper, desktop icons, window manager, taskbar, the
+## boot/login sequence, and a subtle CRT overlay. Built in code (no .tscn).
+## The hardware host instantiates this via preload(...).new().
+
+const WindowFrameScript := preload("res://window_frame.gd")
+const TaskbarScript := preload("res://taskbar.gd")
+
+var _wallpaper: Control
+var _icons: Control
+var _window_layer: Control
+var _taskbar                       # Taskbar instance (dynamic)
+var _start_menu: Panel
+var _boot_overlay: ColorRect
+var _bios_label: Label
+var _splash: Control
+var _splash_bar: ProgressBar
+var _login: Control
+var _flicker: ColorRect
+var _windows: Dictionary = {}      # window_id (String) -> WindowFrame instance
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_build_wallpaper()
+	_build_desktop_icons()
+
+	_window_layer = Control.new()
+	_window_layer.name = "WindowLayer"
+	_window_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_window_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_window_layer)
+
+	_build_taskbar()
+	_build_start_menu()
+	_build_boot_overlay()   # above desktop
+	_build_crt_overlay()    # topmost, click-through
+	_bind_clock()
+	set_powered(false)
+
+
+# --- Wallpaper + icons -------------------------------------------------------
+func _build_wallpaper() -> void:
+	_wallpaper = Control.new()
+	_wallpaper.name = "Wallpaper"
+	_wallpaper.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_wallpaper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_wallpaper)
+
+	var sky := ColorRect.new()
+	sky.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sky.color = Color(0.25, 0.47, 0.86)
+	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wallpaper.add_child(sky)
+
+	var hill := ColorRect.new()
+	hill.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	hill.offset_top = -220
+	hill.color = Color(0.33, 0.55, 0.20)
+	hill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wallpaper.add_child(hill)
+
+
+func _build_desktop_icons() -> void:
+	_icons = VBoxContainer.new()
+	_icons.name = "DesktopIcons"
+	_icons.position = Vector2(16, 16)
+	_icons.add_theme_constant_override("separation", 10)
+	_icons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_icons)
+
+	var about_icon := Button.new()
+	about_icon.text = "О системе"
+	about_icon.custom_minimum_size = Vector2(96, 40)
+	about_icon.focus_mode = Control.FOCUS_NONE
+	about_icon.pressed.connect(_open_about)
+	_icons.add_child(about_icon)
+
+
+# --- Taskbar + Start menu ----------------------------------------------------
+func _build_taskbar() -> void:
+	_taskbar = TaskbarScript.new()
+	_taskbar.name = "Taskbar"
+	add_child(_taskbar)
+	_taskbar.start_pressed.connect(_on_start_pressed)
+	_taskbar.window_button_pressed.connect(_on_taskbar_window_pressed)
+
+
+func _build_start_menu() -> void:
+	_start_menu = Panel.new()
+	_start_menu.name = "StartMenu"
+	_start_menu.size = Vector2(220, 160)
+	var vp := get_viewport_rect().size
+	_start_menu.position = Vector2(4, vp.y - 34 - 160)
+	_start_menu.visible = false
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.95, 0.95, 0.97)
+	_start_menu.add_theme_stylebox_override("panel", style)
+	add_child(_start_menu)
+
+	var vb := VBoxContainer.new()
+	vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vb.offset_left = 8
+	vb.offset_top = 8
+	vb.offset_right = -8
+	vb.offset_bottom = -8
+	_start_menu.add_child(vb)
+
+	var about := Button.new()
+	about.text = "О системе RoomOS"
+	about.focus_mode = Control.FOCUS_NONE
+	about.pressed.connect(func():
+		_start_menu.visible = false
+		_open_about())
+	vb.add_child(about)
+
+
+func _on_start_pressed() -> void:
+	_start_menu.visible = not _start_menu.visible
+	if _start_menu.visible:
+		_start_menu.move_to_front()
+
+
+# --- Window manager ----------------------------------------------------------
+func open_window(id: String, title: String, win_size: Vector2, icon: Texture2D, content: Control):
+	if _windows.has(id):
+		var existing = _windows[id]
+		existing.visible = true
+		_focus_window(existing)
+		return existing
+	var frame = WindowFrameScript.new()
+	frame.setup(id, title, win_size, icon)
+	frame.add_content(content)
+	frame.position = Vector2(140 + _windows.size() * 28, 90 + _windows.size() * 28)
+	_window_layer.add_child(frame)
+	_windows[id] = frame
+	frame.close_requested.connect(_on_window_close)
+	frame.minimize_requested.connect(_on_window_minimize)
+	frame.focus_requested.connect(_focus_window)
+	_taskbar.add_window_button(id, title)
+	_focus_window(frame)
+	return frame
+
+
+func _focus_window(frame) -> void:
+	frame.move_to_front()
+	_taskbar.set_active(frame.window_id)
+
+
+func _on_window_close(frame) -> void:
+	_taskbar.remove_window_button(frame.window_id)
+	_windows.erase(frame.window_id)
+	frame.queue_free()
+
+
+func _on_window_minimize(frame) -> void:
+	frame.visible = false
+	_taskbar.set_active("")
+
+
+func _on_taskbar_window_pressed(window_id: String) -> void:
+	if not _windows.has(window_id):
+		return
+	var frame = _windows[window_id]
+	if frame.visible and frame == _topmost_window():
+		frame.visible = false
+		_taskbar.set_active("")
+	else:
+		frame.visible = true
+		_focus_window(frame)
+
+
+func _topmost_window():
+	var top = null
+	for child in _window_layer.get_children():
+		if child.visible:
+			top = child
+	return top
+
+
+# --- About window (placeholder app to test windowing) ------------------------
+func _open_about() -> void:
+	var label := Label.new()
+	label.text = "RoomOS\nверсия 0.1\n\nВыдуманная система\nдля комнаты 45."
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	open_window("about", "О системе RoomOS", Vector2(360, 220), null, label)
+
+
+# --- Clock -------------------------------------------------------------------
+func _bind_clock() -> void:
+	GameClock.minute_changed.connect(_on_minute_changed)
+	_on_minute_changed()
+
+
+func _on_minute_changed() -> void:
+	_taskbar.set_clock(GameClock.time_string(false))
+
+
+# --- Boot / login ------------------------------------------------------------
+func _build_boot_overlay() -> void:
+	_boot_overlay = ColorRect.new()
+	_boot_overlay.name = "BootOverlay"
+	_boot_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_boot_overlay.color = Color(0, 0, 0, 1)
+	_boot_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_boot_overlay)
+
+	_bios_label = Label.new()
+	_bios_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_bios_label.offset_left = 20
+	_bios_label.offset_top = 16
+	_bios_label.add_theme_color_override("font_color", Color(0.80, 0.85, 0.80))
+	_boot_overlay.add_child(_bios_label)
+
+	_splash = _build_splash()
+	_splash.visible = false
+	_boot_overlay.add_child(_splash)
+
+	_login = _build_login()
+	_login.visible = false
+	_boot_overlay.add_child(_login)
+
+
+func _build_splash() -> Control:
+	var c := Control.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.add_child(center)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 16)
+	center.add_child(vb)
+	var title := Label.new()
+	title.text = "RoomOS"
+	title.add_theme_font_size_override("font_size", 48)
+	title.add_theme_color_override("font_color", Color(0.9, 0.95, 1.0))
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(title)
+	_splash_bar = ProgressBar.new()
+	_splash_bar.custom_minimum_size = Vector2(280, 18)
+	_splash_bar.show_percentage = false
+	vb.add_child(_splash_bar)
+	return c
+
+
+func _build_login() -> Control:
+	var c := Control.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.10, 0.26, 0.55)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.add_child(center)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	center.add_child(vb)
+	var hint := Label.new()
+	hint.text = "Войти в RoomOS"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_color_override("font_color", Color(1, 1, 1))
+	vb.add_child(hint)
+	var user_btn := Button.new()
+	user_btn.text = "Хозяин"
+	user_btn.custom_minimum_size = Vector2(160, 48)
+	user_btn.focus_mode = Control.FOCUS_NONE
+	user_btn.pressed.connect(_on_login_clicked)
+	vb.add_child(user_btn)
+	return c
+
+
+## Called by the hardware host for each BIOS line (before the OS boot).
+func print_bios(line: String) -> void:
+	_boot_overlay.visible = true
+	_splash.visible = false
+	_login.visible = false
+	_bios_label.visible = true
+	_bios_label.text += line + "\n"
+
+
+## Called by the host after BIOS: splash with progress, then the login screen.
+func run_os_boot() -> void:
+	_bios_label.visible = false
+	_splash.visible = true
+	_splash_bar.value = 0.0
+	var tw := create_tween()
+	tw.tween_property(_splash_bar, "value", 100.0, 2.2)
+	await tw.finished
+	_splash.visible = false
+	_login.visible = true
+
+
+func _on_login_clicked() -> void:
+	_login.visible = false
+	_boot_overlay.visible = false
+	print("[ROOMOS] desktop ready")
+
+
+## Power off: clear everything back to a black screen so the next boot starts clean.
+func set_powered(on: bool) -> void:
+	if on:
+		return
+	for id in _windows.keys():
+		(_windows[id]).queue_free()
+		_taskbar.remove_window_button(id)
+	_windows.clear()
+	if _start_menu != null:
+		_start_menu.visible = false
+	if _bios_label != null:
+		_bios_label.text = ""
+	if _boot_overlay != null:
+		_boot_overlay.visible = true
+	if _splash != null:
+		_splash.visible = false
+	if _login != null:
+		_login.visible = false
+
+
+# --- CRT overlay (subtle; no blur, per project visual preference) ------------
+func _build_crt_overlay() -> void:
+	var crt := Control.new()
+	crt.name = "CRT"
+	crt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	crt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(crt)
+
+	var scan := TextureRect.new()
+	scan.texture = _make_scanline_texture()
+	scan.stretch_mode = TextureRect.STRETCH_TILE
+	scan.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	scan.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crt.add_child(scan)
+
+	var vign := TextureRect.new()
+	vign.texture = _make_vignette_texture(192, 144)
+	vign.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vign.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vign.modulate = Color(1, 1, 1, 0.55)
+	crt.add_child(vign)
+
+	_flicker = ColorRect.new()
+	_flicker.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flicker.color = Color(0, 0, 0, 0)
+	_flicker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	crt.add_child(_flicker)
+
+
+func _process(_delta: float) -> void:
+	if _flicker != null:
+		var t := Time.get_ticks_msec() / 1000.0
+		_flicker.color.a = 0.015 + 0.012 * (0.5 + 0.5 * sin(t * 6.7))
+
+
+func _make_scanline_texture() -> Texture2D:
+	# 1x3 strip: two clear rows + one faint dark row -> a scanline every 3 px tiled.
+	var img := Image.create(1, 3, false, Image.FORMAT_RGBA8)
+	img.set_pixel(0, 0, Color(0, 0, 0, 0))
+	img.set_pixel(0, 1, Color(0, 0, 0, 0))
+	img.set_pixel(0, 2, Color(0, 0, 0, 0.10))
+	return ImageTexture.create_from_image(img)
+
+
+func _make_vignette_texture(w: int, h: int) -> Texture2D:
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in range(h):
+		for x in range(w):
+			var nx := float(x) / float(w - 1) * 2.0 - 1.0
+			var ny := float(y) / float(h - 1) * 2.0 - 1.0
+			var d := sqrt(nx * nx + ny * ny) / 1.4142136
+			var a := clampf(pow(d, 2.5) * 0.85, 0.0, 1.0)
+			img.set_pixel(x, y, Color(0, 0, 0, a))
+	return ImageTexture.create_from_image(img)
