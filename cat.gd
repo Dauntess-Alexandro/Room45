@@ -9,6 +9,32 @@ extends Node3D
 @export var walk_speed: float = 0.35
 @export var turn_speed: float = 4.0
 @export var talk_distance: float = 4.0   # how close the player must be to talk
+@export var ambient_range: float = 6.0   # how close you must be for her to mutter on her own
+
+# Lines Маня mutters on her own when you're nearby (no question asked).
+const AMBIENT_DAY := [
+	"опять ты тут шляешься, двуногий",
+	"жрать давай, я с голоду подыхаю бля",
+	"куда попёрся, раб? а ну стоять",
+	"пойду диван подеру, не мешай",
+	"о, моя коробка. нахуй с дороги",
+	"погладить меня не судьба, да?",
+	"весь день дома торчишь, а покормить лень",
+	"мда, и это мой хозяин... позорище",
+	"опять со своим долбаёбом Ростиком в железяке завис",
+]
+const AMBIENT_NIGHT := [
+	"тихо. слышишь? там за окном что-то скребётся... да похуй, спи",
+	"не нравится мне эта ночь, бля. чую хуйню какую-то",
+	"опять глухая ночь, а я как ошпаренная носиться должна",
+	"ты дрыхнешь, а я тут одна со всей этой жутью, спасибо нахуй",
+	"в коридоре что-то есть. шучу. или нет, хер знает",
+]
+const AMBIENT_MEOW := [
+	"мяу. всё, разговор окончен",
+	"мяу. отстань от меня",
+	"мяу. я с тобой не разговариваю",
+]
 
 @onready var _anim: AnimationPlayer = _find_anim(self)
 
@@ -26,6 +52,7 @@ var _tts: CatTTS
 var _stt: CatSTT
 var _listening := false
 var _player: Node3D
+var _ambient_wait := randf_range(8.0, 18.0)
 
 func _ready() -> void:
 	randomize()
@@ -121,11 +148,38 @@ func _physics_process(delta: float) -> void:
 			_face_player(delta)
 
 # ---------- push-to-talk ----------
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("cat_talk"):
 		_try_start_listening()
 	elif Input.is_action_just_released("cat_talk") and _listening:
 		_stop_listening()
+	_ambient_wait -= delta
+	if _ambient_wait <= 0.0:
+		_ambient_wait = randf_range(20.0, 40.0)
+		_try_ambient_line()
+
+## Маня mutters on her own when you're nearby and not in a conversation.
+func _try_ambient_line() -> void:
+	if not CatVoiceSettings.is_enabled():
+		return
+	if _listening or _state == "talk":
+		return
+	if _tts.is_busy() or _voice.playing:
+		return
+	if _player_distance() > ambient_range:
+		return
+	var line := _pick_ambient_line()
+	CatSubtitle.show_line("Маня: " + line, 5.0)
+	_tts.synthesize(line)
+
+func _pick_ambient_line() -> String:
+	if randf() < 0.15:
+		return AMBIENT_MEOW[randi() % AMBIENT_MEOW.size()]
+	var hour := int(GameClock.get_datetime().get("hour", 12))
+	var is_night := hour >= 22 or hour < 6
+	if is_night and randf() < 0.6:
+		return AMBIENT_NIGHT[randi() % AMBIENT_NIGHT.size()]
+	return AMBIENT_DAY[randi() % AMBIENT_DAY.size()]
 
 func _try_start_listening() -> void:
 	if _listening or not CatVoiceSettings.is_enabled():
@@ -133,6 +187,7 @@ func _try_start_listening() -> void:
 	if _player_distance() > talk_distance:
 		return
 	_listening = true
+	_ambient_wait = randf_range(25.0, 45.0)
 	_state = "talk"
 	_play(_idle_name)
 	CatSubtitle.show_line("…слушаю…", 30.0)
