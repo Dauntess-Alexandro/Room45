@@ -8,7 +8,7 @@ extends Node3D
 
 @export var walk_speed: float = 0.35
 @export var turn_speed: float = 4.0
-@export var talk_distance: float = 3.0   # how close the player must be to talk
+@export var talk_distance: float = 4.0   # how close the player must be to talk
 
 @onready var _anim: AnimationPlayer = _find_anim(self)
 
@@ -39,6 +39,7 @@ func _setup_voice() -> void:
 	# Positional falloff: clearly audible up close, fades as the player walks away.
 	_voice.unit_size = 2.5          # reference distance for full volume
 	_voice.max_distance = 12.0      # inaudible beyond this
+	_voice.volume_db = -1.0         # ~10% quieter overall
 	_voice.attenuation_filter_cutoff_hz = 20500.0
 	add_child(_voice)
 	_voice.finished.connect(_on_voice_finished)
