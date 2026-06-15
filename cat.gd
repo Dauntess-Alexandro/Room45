@@ -36,6 +36,23 @@ const AMBIENT_MEOW := [
 	"мяу. я с тобой не разговариваю",
 ]
 
+# When the player loiters at the computer, Маня trots over (nudging the wood
+# door open on the way) to dunk on Ростик.
+const COMPUTER_POS := Vector3(0.77, 0.02, -0.9)
+const ROSTIK_JABS := [
+	"опять со своим долбаёбом Ростиком в железяке сидишь",
+	"Ростик твой дебил редкостный, а ты с ним ещё и переписываешься",
+	"ну что, опять с долбаёбом своим? а покормить меня кто будет, а",
+	"сидишь тут с Ростиком, а я тебя по всей квартире искала, козёл",
+]
+# Waypoints from the living room, through the wood door, to the desk.
+const ERRAND_PATH_IN := [
+	Vector3(1.4, 0.02, 3.0),
+	Vector3(0.86, 0.02, 2.9),   # door, living-room side
+	Vector3(0.86, 0.02, 1.7),   # just through the door
+	Vector3(0.82, 0.02, -0.2),  # in front of the desk
+]
+
 @onready var _anim: AnimationPlayer = _find_anim(self)
 
 var _walk_name := ""
@@ -53,6 +70,9 @@ var _stt: CatSTT
 var _listening := false
 var _player: Node3D
 var _ambient_wait := randf_range(8.0, 18.0)
+var _near_computer_time := 0.0
+var _errand_cooldown := 40.0
+var _door: PhysicsDoor
 
 func _ready() -> void:
 	randomize()
@@ -157,12 +177,86 @@ func _process(delta: float) -> void:
 	if _ambient_wait <= 0.0:
 		_ambient_wait = randf_range(20.0, 40.0)
 		_try_ambient_line()
+	_update_errand(delta)
+
+## When the player loiters by the computer, Маня goes over to dunk on Ростик.
+func _update_errand(delta: float) -> void:
+	if _errand_cooldown > 0.0:
+		_errand_cooldown -= delta
+	if _state != "idle" and _state != "walk":
+		return
+	if not CatVoiceSettings.is_enabled():
+		_near_computer_time = 0.0
+		return
+	var to := COMPUTER_POS - _player_position()
+	to.y = 0.0
+	if to.length() <= 3.5:
+		_near_computer_time += delta
+	else:
+		_near_computer_time = 0.0
+	if _near_computer_time >= 25.0 and _errand_cooldown <= 0.0:
+		_near_computer_time = 0.0
+		_errand_cooldown = 150.0
+		_do_computer_errand()
+
+## Walk waypoints to the desk, nudging the wood door open, dunk on Ростик, return.
+func _do_computer_errand() -> void:
+	_state = "errand"
+	if _door == null or not is_instance_valid(_door):
+		_door = get_node_or_null("../SimpleWoodDoor/DoorLeaf") as PhysicsDoor
+	await _walk_to(ERRAND_PATH_IN[0])
+	await _walk_to(ERRAND_PATH_IN[1])
+	await _open_door(true)
+	await _walk_to(ERRAND_PATH_IN[2])
+	await _walk_to(ERRAND_PATH_IN[3])
+	if _state != "errand":
+		return
+	_face_point(COMPUTER_POS)
+	_say(ROSTIK_JABS[randi() % ROSTIK_JABS.size()])
+	await get_tree().create_timer(6.0).timeout
+	await _walk_to(ERRAND_PATH_IN[2])
+	await _walk_to(ERRAND_PATH_IN[1])
+	await _open_door(false)
+	await _walk_to(Vector3(1.6, 0.02, 3.6))
+	if _state == "errand":
+		_begin_idle(randf_range(2.0, 4.0))
+
+func _open_door(opening: bool) -> void:
+	if _door == null or not is_instance_valid(_door):
+		return
+	_door.grab_begin(self, opening)
+	await get_tree().create_timer(1.4).timeout
+	_door.grab_end()
+
+## Move toward a world point each physics frame until reached (used by the errand).
+func _walk_to(target: Vector3) -> void:
+	_play(_walk_name)
+	while _state == "errand":
+		var to := target - global_position
+		to.y = 0.0
+		var dist := to.length()
+		if dist < 0.15:
+			return
+		var dir := to / dist
+		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), 0.12)
+		global_position += dir * (walk_speed * 1.8) * get_physics_process_delta_time()
+		await get_tree().physics_frame
+
+func _face_point(p: Vector3) -> void:
+	var to := p - global_position
+	to.y = 0.0
+	if to.length() > 0.01:
+		rotation.y = atan2(to.x, to.z)
+
+func _say(text: String) -> void:
+	CatSubtitle.show_line("Маня: " + text, 7.0)
+	_tts.synthesize(text)
 
 ## Маня mutters on her own when you're nearby and not in a conversation.
 func _try_ambient_line() -> void:
 	if not CatVoiceSettings.is_enabled():
 		return
-	if _listening or _state == "talk":
+	if _listening or _state == "talk" or _state == "errand":
 		return
 	if _tts.is_busy() or _voice.playing:
 		return
