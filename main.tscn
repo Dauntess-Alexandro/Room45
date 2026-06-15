@@ -26,6 +26,8 @@
 [ext_resource type="AudioStream" uid="uid://8vyqn67xrp1h" path="res://sound/clock.mp3" id="17_clock"]
 [ext_resource type="PackedScene" uid="uid://dyqs67l4rms57" path="res://models/pillow.glb" id="18_0rl1p"]
 [ext_resource type="PackedScene" uid="uid://cbwym752r8bt5" path="res://models/korobka_dlya_petard_tex.glb" id="21_lswn8"]
+[ext_resource type="PackedScene" path="res://models/corsair1_tex.glb" id="33_corsair1"]
+[ext_resource type="PackedScene" uid="uid://blb1kdsikfqid" path="res://models/basic_lighter.glb" id="34_lighter"]
 [ext_resource type="PackedScene" uid="uid://eckiqlw27blm" path="res://models/wardrobe.glb" id="24_xuqvo"]
 [ext_resource type="Texture2D" uid="uid://8dbm1cjrjfml" path="res://_raw/calendar.png" id="25_calendar"]
 [ext_resource type="PackedScene" uid="uid://c4r45hv6xrgwa" path="res://models/portrait.glb" id="26_portrait"]
@@ -1466,6 +1468,12 @@ transform = Transform3D(0.002331109, 0, 0, 0, 0.002331109, 0, 0, 0, 0.002331109,
 
 [node name="PetardBox" parent="Furniture" unique_id=237179058 instance=ExtResource("21_lswn8")]
 transform = Transform3D(0.1, 0, 0, 0, -4.371139e-09, -0.1, 0, 0.1, -4.371139e-09, 1.0364166, 0.79443, 0.3929013)
+
+[node name="Corsair1Petard" parent="Furniture" instance=ExtResource("33_corsair1")]
+transform = Transform3D(0.0175, 0, 0, 0, 0.0175, 0, 0, 0, 0.0175, 0.958, 0.7926, 0.435)
+
+[node name="BasicLighter" parent="Furniture" instance=ExtResource("34_lighter")]
+transform = Transform3D(0, 0, 0.04, 0, 0.04, 0, -0.04, 0, 0, 0.918, 0.799, 0.405)
 
 [node name="Wardrobe" parent="Furniture" unique_id=1691252455 instance=ExtResource("24_xuqvo")]
 transform = Transform3D(-4.8082527e-10, 0, 0.011, 0, 0.011, 0, -0.011, 0, -4.8082527e-10, -1.1701074, 0.025841951, 1.4198842)
