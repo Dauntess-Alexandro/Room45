@@ -1,8 +1,10 @@
 extends Node3D
-## Маня the cat. Normally wanders the apartment via the navigation mesh. When the
-## voice feature is enabled in the dev-console, holding V (push-to-talk) near the
-## cat records the player, then: speech -> text (CatSTT) -> reply (CatChat) ->
-## voice (CatTTS), spoken from the cat with an on-screen subtitle.
+## Маня the cat. Normally wanders the apartment by following paths it asks the
+## navigation server for (snapping its start onto the navmesh so a slight height
+## offset can't break pathing). When the voice feature is enabled in the
+## dev-console, holding V (push-to-talk) near the cat records the player, then:
+## speech -> text (CatSTT) -> reply (CatChat) -> voice (CatTTS), spoken from the
+## cat with an on-screen subtitle.
 
 @export var walk_speed: float = 0.35
 @export var turn_speed: float = 4.0
@@ -15,7 +17,9 @@ var _idle_name := ""
 var _state := "idle"            # idle | walk | talk
 var _wait := 0.0
 
-var _agent: NavigationAgent3D
+var _path: PackedVector3Array = PackedVector3Array()
+var _path_i := 0
+
 var _voice: AudioStreamPlayer3D
 var _chat: CatChat
 var _tts: CatTTS
@@ -25,18 +29,10 @@ var _listening := false
 func _ready() -> void:
 	randomize()
 	_resolve_anims()
-	_setup_nav()
 	_setup_voice()
 	_begin_idle(randf_range(0.5, 2.0))
 
 # ---------- setup ----------
-func _setup_nav() -> void:
-	_agent = NavigationAgent3D.new()
-	_agent.path_desired_distance = 0.2
-	_agent.target_desired_distance = 0.25
-	_agent.radius = 0.15
-	add_child(_agent)
-
 func _setup_voice() -> void:
 	_voice = AudioStreamPlayer3D.new()
 	add_child(_voice)
@@ -76,14 +72,21 @@ func _begin_idle(t: float) -> void:
 	_play(_idle_name)
 
 func _pick_new_target() -> void:
-	var map := _agent.get_navigation_map()
+	var map := get_world_3d().navigation_map
 	var floor_y := global_position.y
-	for i in 8:
+	var from := NavigationServer3D.map_get_closest_point(map, global_position)
+	for i in 12:
 		var p := NavigationServer3D.map_get_random_point(map, 1, true)
 		if p == Vector3.ZERO:
 			continue
-		if absf(p.y - floor_y) <= 0.4:   # keep her on the ground, not on tables
-			_agent.target_position = p
+		if absf(p.y - floor_y) > 0.4:
+			continue   # skip points up on furniture, keep her on the ground
+		var path := NavigationServer3D.map_get_path(map, from, p, true)
+		if path.size() >= 2:
+			_path = path
+			_path_i = 1   # index 0 is the start point under her feet
+			_state = "walk"
+			_play(_walk_name)
 			return
 	_begin_idle(randf_range(1.0, 2.0))   # navmesh not ready yet — try again soon
 
@@ -93,23 +96,21 @@ func _physics_process(delta: float) -> void:
 			_wait -= delta
 			if _wait <= 0.0:
 				_pick_new_target()
-				if _state == "idle":
-					return
-				_state = "walk"
-				_play(_walk_name)
 		"walk":
-			if _agent.is_navigation_finished():
+			if _path_i >= _path.size():
 				_begin_idle(randf_range(2.0, 5.0))
 				return
-			var next := _agent.get_next_path_position()
+			var next := _path[_path_i]
 			var to := next - global_position
 			to.y = 0.0
 			var dist := to.length()
-			if dist > 0.001:
-				var dir := to / dist
-				var want_yaw := atan2(dir.x, dir.z)
-				rotation.y = lerp_angle(rotation.y, want_yaw, clampf(delta * turn_speed, 0.0, 1.0))
-				global_position += dir * walk_speed * delta
+			if dist < 0.12:
+				_path_i += 1
+				return
+			var dir := to / dist
+			var want_yaw := atan2(dir.x, dir.z)
+			rotation.y = lerp_angle(rotation.y, want_yaw, clampf(delta * turn_speed, 0.0, 1.0))
+			global_position += dir * walk_speed * delta
 		"talk":
 			_face_player(delta)
 
