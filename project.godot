@@ -23,6 +23,7 @@ config/features=PackedStringArray("4.6", "Forward Plus")
 DisplaySettings="*res://display_settings.gd"
 GameClock="*res://game_clock.gd"
 CatVoiceSettings="*res://cat_voice_settings.gd"
+CatSubtitle="*res://cat_subtitle.gd"
 
 [display]
 
