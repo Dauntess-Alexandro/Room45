@@ -102,6 +102,11 @@ func _process(delta: float) -> void:
 	_update_drive_audio(delta)
 
 
+## True while the player is seated using the computer (terminal open).
+func is_active() -> bool:
+	return _active
+
+
 func open_terminal(_by: Node = null) -> void:
 	if _active:
 		return

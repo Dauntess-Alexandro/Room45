@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cmrrk0334fdis"
-path="res://.godot/imported/old_computer_0.png-7213b719278379c74581c83401268ef0.ctex"
+path.s3tc="res://.godot/imported/old_computer_0.png-7213b719278379c74581c83401268ef0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2d2d64b4f17a97c1ab680844410d21ea"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/_shakal_backup/old_computer_0.png"
-dest_files=["res://.godot/imported/old_computer_0.png-7213b719278379c74581c83401268ef0.ctex"]
+dest_files=["res://.godot/imported/old_computer_0.png-7213b719278379c74581c83401268ef0.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

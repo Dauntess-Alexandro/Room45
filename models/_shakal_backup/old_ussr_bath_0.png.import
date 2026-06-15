@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://q63pqnwhaa4n"
-path="res://.godot/imported/old_ussr_bath_0.png-485c7daa15fa92efa647820f1bac6315.ctex"
+path.s3tc="res://.godot/imported/old_ussr_bath_0.png-485c7daa15fa92efa647820f1bac6315.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bdde85d1f2ea4ab8a77a1c5665327123"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/_shakal_backup/old_ussr_bath_0.png"
-dest_files=["res://.godot/imported/old_ussr_bath_0.png-485c7daa15fa92efa647820f1bac6315.ctex"]
+dest_files=["res://.godot/imported/old_ussr_bath_0.png-485c7daa15fa92efa647820f1bac6315.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

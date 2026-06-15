@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://0vlny1rin55l"
-path="res://.godot/imported/chandelier_5.png-5c3ad7d2b5cf5eebf2c751f2ad22ec5e.ctex"
+path.s3tc="res://.godot/imported/chandelier_5.png-5c3ad7d2b5cf5eebf2c751f2ad22ec5e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8c12e9fb57ea3f866b12fc23817aa3d8"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/_shakal_backup/chandelier_5.png"
-dest_files=["res://.godot/imported/chandelier_5.png-5c3ad7d2b5cf5eebf2c751f2ad22ec5e.ctex"]
+dest_files=["res://.godot/imported/chandelier_5.png-5c3ad7d2b5cf5eebf2c751f2ad22ec5e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b3qhl6wtkb8sp"
-path="res://.godot/imported/simple_wood_door_5.png-4d95169957a0e01f42fadbc92b80d404.ctex"
+path.s3tc="res://.godot/imported/simple_wood_door_5.png-4d95169957a0e01f42fadbc92b80d404.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a7d7956c1627fb2ff2a5c07dbc075a0a"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/_shakal_backup/simple_wood_door_5.png"
-dest_files=["res://.godot/imported/simple_wood_door_5.png-4d95169957a0e01f42fadbc92b80d404.ctex"]
+dest_files=["res://.godot/imported/simple_wood_door_5.png-4d95169957a0e01f42fadbc92b80d404.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

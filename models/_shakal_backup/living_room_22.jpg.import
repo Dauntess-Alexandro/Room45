@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cy7nx6e5ew1vm"
-path="res://.godot/imported/living_room_22.jpg-5844017a96919ec302474d1ed0577726.ctex"
+path.s3tc="res://.godot/imported/living_room_22.jpg-5844017a96919ec302474d1ed0577726.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e49e6a52aec254f03ed7bbfb9e54c6b8"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/_shakal_backup/living_room_22.jpg"
-dest_files=["res://.godot/imported/living_room_22.jpg-5844017a96919ec302474d1ed0577726.ctex"]
+dest_files=["res://.godot/imported/living_room_22.jpg-5844017a96919ec302474d1ed0577726.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
