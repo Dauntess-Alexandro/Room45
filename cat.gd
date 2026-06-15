@@ -25,6 +25,7 @@ var _chat: CatChat
 var _tts: CatTTS
 var _stt: CatSTT
 var _listening := false
+var _player: Node3D
 
 func _ready() -> void:
 	randomize()
@@ -35,6 +36,10 @@ func _ready() -> void:
 # ---------- setup ----------
 func _setup_voice() -> void:
 	_voice = AudioStreamPlayer3D.new()
+	# Positional falloff: clearly audible up close, fades as the player walks away.
+	_voice.unit_size = 2.5          # reference distance for full volume
+	_voice.max_distance = 12.0      # inaudible beyond this
+	_voice.attenuation_filter_cutoff_hz = 20500.0
 	add_child(_voice)
 	_voice.finished.connect(_on_voice_finished)
 	_chat = CatChat.new()
@@ -168,11 +173,19 @@ func _face_player(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, want, clampf(delta * turn_speed, 0.0, 1.0))
 
 func _player_position() -> Vector3:
+	if _player == null or not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player")
+	if _player != null:
+		return _player.global_position
 	var cam := get_viewport().get_camera_3d()
 	return cam.global_position if cam else global_position
 
+## Horizontal (floor) distance to the player, so talk_distance reads as metres
+## on the ground and isn't inflated by the camera's eye height.
 func _player_distance() -> float:
-	return _player_position().distance_to(global_position)
+	var to := _player_position() - global_position
+	to.y = 0.0
+	return to.length()
 
 func _find_anim(n: Node) -> AnimationPlayer:
 	if n is AnimationPlayer:

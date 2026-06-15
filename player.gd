@@ -59,6 +59,8 @@ func _ready() -> void:
 	# Never let our own body block the interaction ray.
 	interaction_ray.add_exception(self)
 	_set_prompt_visible(false)
+	# Let other nodes (e.g. the cat) reliably find the player.
+	add_to_group("player")
 
 
 func _unhandled_input(event: InputEvent) -> void:
