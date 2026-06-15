@@ -1,43 +1,74 @@
 extends Node3D
-## Drives the animated cat: makes it wander the living-room floor — walk to a
-## random spot, pause and look around, repeat. The model has a real skeleton,
-## so "Walk"/"Idle" are played on its AnimationPlayer. Its colours come straight
-## from the model's own materials (grey coat, white chest, blue eyes).
+## Маня the cat. Normally wanders the apartment via the navigation mesh. When the
+## voice feature is enabled in the dev-console, holding V (push-to-talk) near the
+## cat records the player, then: speech -> text (CatSTT) -> reply (CatChat) ->
+## voice (CatTTS), spoken from the cat with an on-screen subtitle.
 
-## Open patch of floor the cat roams (world X/Z) and the floor height (Y).
-@export var area_center: Vector3 = Vector3(2.0, 0.02, 5.0)
-@export var area_half: Vector2 = Vector2(0.8, 0.9)   # half-size in X and Z
 @export var walk_speed: float = 0.35
 @export var turn_speed: float = 4.0
+@export var talk_distance: float = 3.0   # how close the player must be to talk
 
 @onready var _anim: AnimationPlayer = _find_anim(self)
 
 var _walk_name := ""
 var _idle_name := ""
-var _target: Vector3
-var _state := "idle"
+var _state := "idle"            # idle | walk | talk
 var _wait := 0.0
+
+var _agent: NavigationAgent3D
+var _voice: AudioStreamPlayer3D
+var _chat: CatChat
+var _tts: CatTTS
+var _stt: CatSTT
+var _listening := false
 
 func _ready() -> void:
 	randomize()
 	_resolve_anims()
+	_setup_nav()
+	_setup_voice()
 	_begin_idle(randf_range(0.5, 2.0))
 
+# ---------- setup ----------
+func _setup_nav() -> void:
+	_agent = NavigationAgent3D.new()
+	_agent.path_desired_distance = 0.2
+	_agent.target_desired_distance = 0.25
+	_agent.radius = 0.15
+	add_child(_agent)
+
+func _setup_voice() -> void:
+	_voice = AudioStreamPlayer3D.new()
+	add_child(_voice)
+	_voice.finished.connect(_on_voice_finished)
+	_chat = CatChat.new()
+	_tts = CatTTS.new()
+	_stt = CatSTT.new()
+	add_child(_chat)
+	add_child(_tts)
+	add_child(_stt)
+	_chat.reply_ready.connect(_on_reply)
+	_chat.request_failed.connect(_on_voice_fail)
+	_tts.speech_ready.connect(_on_speech)
+	_tts.failed.connect(_on_voice_fail)
+	_stt.transcribed.connect(_on_transcribed)
+	_stt.failed.connect(_on_voice_fail)
+
+# ---------- wandering ----------
 func _resolve_anims() -> void:
 	if _anim == null:
 		return
-	for n in _anim.get_animation_list():
-		var ln := n.to_lower()
+	for anim_name in _anim.get_animation_list():
+		var ln := anim_name.to_lower()
 		if ln.contains("walk"):
-			_walk_name = n
+			_walk_name = anim_name
 		elif ln.contains("idle"):
-			_idle_name = n
-		# loop every clip so it cycles forever
-		_anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+			_idle_name = anim_name
+		_anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 
-func _play(name: String) -> void:
-	if _anim and name != "" and _anim.current_animation != name:
-		_anim.play(name)
+func _play(anim_name: String) -> void:
+	if _anim and anim_name != "" and _anim.current_animation != anim_name:
+		_anim.play(anim_name)
 
 func _begin_idle(t: float) -> void:
 	_state = "idle"
@@ -45,30 +76,102 @@ func _begin_idle(t: float) -> void:
 	_play(_idle_name)
 
 func _pick_new_target() -> void:
-	_target = area_center + Vector3(
-		randf_range(-area_half.x, area_half.x), 0.0,
-		randf_range(-area_half.y, area_half.y))
+	var map := _agent.get_navigation_map()
+	var floor_y := global_position.y
+	for i in 8:
+		var p := NavigationServer3D.map_get_random_point(map, 1, true)
+		if p == Vector3.ZERO:
+			continue
+		if absf(p.y - floor_y) <= 0.4:   # keep her on the ground, not on tables
+			_agent.target_position = p
+			return
+	_begin_idle(randf_range(1.0, 2.0))   # navmesh not ready yet — try again soon
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	match _state:
 		"idle":
 			_wait -= delta
 			if _wait <= 0.0:
 				_pick_new_target()
+				if _state == "idle":
+					return
 				_state = "walk"
 				_play(_walk_name)
 		"walk":
-			var to := _target - global_position
-			to.y = 0.0
-			var dist := to.length()
-			if dist < 0.06:
+			if _agent.is_navigation_finished():
 				_begin_idle(randf_range(2.0, 5.0))
 				return
-			var dir := to / dist
-			# model faces +Z; turn smoothly toward the travel direction
-			var want_yaw := atan2(dir.x, dir.z)
-			rotation.y = lerp_angle(rotation.y, want_yaw, clampf(delta * turn_speed, 0.0, 1.0))
-			global_position += dir * walk_speed * delta
+			var next := _agent.get_next_path_position()
+			var to := next - global_position
+			to.y = 0.0
+			var dist := to.length()
+			if dist > 0.001:
+				var dir := to / dist
+				var want_yaw := atan2(dir.x, dir.z)
+				rotation.y = lerp_angle(rotation.y, want_yaw, clampf(delta * turn_speed, 0.0, 1.0))
+				global_position += dir * walk_speed * delta
+		"talk":
+			_face_player(delta)
+
+# ---------- push-to-talk ----------
+func _process(_delta: float) -> void:
+	if Input.is_action_just_pressed("cat_talk"):
+		_try_start_listening()
+	elif Input.is_action_just_released("cat_talk") and _listening:
+		_stop_listening()
+
+func _try_start_listening() -> void:
+	if _listening or not CatVoiceSettings.is_enabled():
+		return
+	if _player_distance() > talk_distance:
+		return
+	_listening = true
+	_state = "talk"
+	_play(_idle_name)
+	CatSubtitle.show_line("…слушаю…", 30.0)
+	_stt.start()
+
+func _stop_listening() -> void:
+	_listening = false
+	_stt.stop()
+	CatSubtitle.show_line("…Маня думает…", 30.0)
+
+func _on_transcribed(text: String) -> void:
+	CatSubtitle.show_line("ты: " + text, 6.0)
+	_chat.send_message(text)
+
+func _on_reply(text: String) -> void:
+	CatSubtitle.show_line("Маня: " + text, 8.0)
+	_tts.synthesize(text)
+
+func _on_speech(stream: AudioStreamMP3) -> void:
+	_voice.stream = stream
+	_voice.play()
+
+func _on_voice_finished() -> void:
+	if _state == "talk":
+		_begin_idle(randf_range(1.0, 3.0))
+
+func _on_voice_fail(message: String) -> void:
+	CatSubtitle.show_line("Маня: *" + message + "*", 4.0)
+	if _state == "talk":
+		_begin_idle(randf_range(1.0, 2.0))
+
+# ---------- helpers ----------
+func _face_player(delta: float) -> void:
+	var to := _player_position() - global_position
+	to.y = 0.0
+	if to.length() < 0.01:
+		return
+	var want := atan2(to.x, to.z)
+	rotation.y = lerp_angle(rotation.y, want, clampf(delta * turn_speed, 0.0, 1.0))
+
+func _player_position() -> Vector3:
+	var cam := get_viewport().get_camera_3d()
+	return cam.global_position if cam else global_position
+
+func _player_distance() -> float:
+	return _player_position().distance_to(global_position)
 
 func _find_anim(n: Node) -> AnimationPlayer:
 	if n is AnimationPlayer:
