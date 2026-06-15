@@ -6,7 +6,7 @@ extends Node
 signal enabled_changed(enabled: bool)
 
 const SAVE_PATH := "user://cat_voice.cfg"
-const DEFAULT_MODEL := "gpt-4o-mini"
+const DEFAULT_MODEL := "gemini-2.5-flash-lite"
 
 var _enabled := false
 var _brain_model := DEFAULT_MODEL
