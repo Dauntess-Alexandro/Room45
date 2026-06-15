@@ -1,2 +1,5 @@
 # Groq / LLM API key — never commit this
 groq_key.txt
+
+# AITUNNEL API key — never commit this
+aitunnel_key.txt
