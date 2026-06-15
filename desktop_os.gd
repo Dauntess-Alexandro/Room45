@@ -1951,7 +1951,7 @@ func _run_bios_command(command: String) -> void:
 	var parts := lower.split(" ", false)
 	match parts[0] if parts.size() > 0 else "":
 		"/help":
-			_append_bios_line("Commands: /time, /settime HH:MM[:SS], /boot HDD|FLOPPY|ANTENNA, /clear, /exit")
+			_append_bios_line("Commands: /time, /settime HH:MM[:SS], /boot HDD|FLOPPY|ANTENNA, /cat on|off|status|model, /clear, /exit")
 		"/time":
 			_append_bios_line("Game time: " + GameClock.datetime_string(true))
 			var system_time := Time.get_datetime_dict_from_system()
@@ -1980,8 +1980,32 @@ func _run_bios_command(command: String) -> void:
 				_set_bios_boot_priority(parts[1].to_upper())
 		"/exit", "/continue":
 			_leave_bios_setup()
+		"/cat":
+			_run_cat_command(parts)
 		_:
 			_append_bios_line("Unknown command. Type /help.")
+
+
+func _run_cat_command(parts: PackedStringArray) -> void:
+	var sub := parts[1] if parts.size() > 1 else "status"
+	match sub:
+		"on":
+			CatVoiceSettings.set_enabled(true)
+			_append_bios_line("Cat voice: ON")
+		"off":
+			CatVoiceSettings.set_enabled(false)
+			_append_bios_line("Cat voice: OFF")
+		"model":
+			if parts.size() > 2:
+				CatVoiceSettings.set_brain_model(parts[2])
+				_append_bios_line("Cat brain model: " + parts[2])
+			else:
+				_append_bios_line("Brain model: " + CatVoiceSettings.get_brain_model())
+				_append_bios_line("Try: /cat model gpt-4o   or   /cat model deepseek-r1")
+		_:
+			_append_bios_line("Cat voice: " + ("ON" if CatVoiceSettings.is_enabled() else "OFF"))
+			_append_bios_line("Brain model: " + CatVoiceSettings.get_brain_model())
+			_append_bios_line("Usage: /cat on | off | status | model <name>")
 
 
 func _set_bios_tab(tab: String) -> void:
