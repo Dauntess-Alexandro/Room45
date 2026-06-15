@@ -16,24 +16,32 @@ Shindows, F1 при загрузке). По умолчанию — выключ�
 
 | Вопрос | Выбор |
 |---|---|
-| Голос (TTS) | **Yandex SpeechKit**, голос «alena» (женский) |
-| Распознавание речи (STT) | **Groq Whisper** — переиспользуем ключ Ростика |
-| «Мозг» (LLM) | **Groq chat** — копия архитектуры `rostik_chat.gd` |
+| Провайдер | **AITUNNEL** — один openai-совместимый ключ на всё (`sk-aitunnel-...`) |
+| Распознавание речи (STT) | AITUNNEL `/v1/audio/transcriptions`, модель `whisper-large-v3-turbo`, `language=ru` |
+| «Мозг» (LLM) | AITUNNEL `/v1/chat/completions`, **модель выбирается** (по умолчанию `gpt-4o-mini`) |
+| Голос (TTS) | AITUNNEL `/v1/audio/speech`, модель `gpt-4o-mini-tts`, голос `nova` (женский) |
 | Ходьба | **Навмеш**: по всей квартире, обход мебели |
 | Управление | Push-to-talk: зажать **V** рядом с кошкой |
-| Переключатель | Команда `/cat on|off|status` в BIOS dev-консоли |
+| Переключатель | Команды `/cat on` / `off` / `status` / `model <имя>` в BIOS dev-консоли |
 | Имя / характер | Маня (Манька), дерзкая саркастичная |
+
+База API: `https://api.aitunnel.ru/v1`. Авторизация: заголовок
+`Authorization: Bearer <ключ>`. Формат запросов — как у OpenAI (тот же, что
+уже используется в `rostik_chat.gd`), поэтому код переиспользуется почти без
+изменений.
 
 ## Что уже есть и переиспользуется
 
-- `rostik_chat.gd` — готовый Groq chat-клиент (HTTPRequest, история, обработка
-  ошибок, разрешение ключа из `groq_key.txt` / env). `cat_chat.gd` строится по
-  его образцу.
+- `rostik_chat.gd` — готовый openai-совместимый chat-клиент (HTTPRequest,
+  история, обработка ошибок, разрешение ключа из файла/env). `cat_chat.gd`
+  строится по его образцу, но с базой AITUNNEL и выбором модели.
 - `cat.gd` — простое блуждание по прямоугольному пятачку у дивана. Будет
   расширено навигацией.
 - `desktop_os.gd` — BIOS dev-консоль (`_run_bios_command`) с командами
   `/help`, `/time`, `/settime`, `/boot`, `/clear`, `/exit`. Добавляем `/cat`.
-- Ключ Groq в `res://groq_key.txt` (в `.gitignore`).
+
+Примечание: Ростик пока остаётся на Groq — его перевод на AITUNNEL вне рамок
+этой задачи (можно сделать позже тем же ключом).
 
 ## Архитектура
 
@@ -41,9 +49,11 @@ Shindows, F1 при загрузке). По умолчанию — выключ�
 
 ### 1. `CatVoiceSettings` — общий «ящик настроек» (autoload-синглтон)
 - Файл: `cat_voice_settings.gd`, регистрируется в `project.godot [autoload]`.
-- Хранит `voice_enabled: bool` (по умолчанию `false`).
+- Хранит `voice_enabled: bool` (по умолчанию `false`) и `brain_model: String`
+  (по умолчанию `gpt-4o-mini`).
 - Сохраняется в `user://cat_voice.cfg` (ConfigFile), грузится при старте.
-- API: `is_enabled()`, `set_enabled(bool)`; сигнал `enabled_changed(bool)`.
+- API: `is_enabled()`, `set_enabled(bool)`, `get_brain_model()`,
+  `set_brain_model(String)`; сигнал `enabled_changed(bool)`.
 - Это мост между миром «компьютера» (BIOS-консоль пишет сюда) и 3D-миром
   (кошка читает отсюда). Граница: ничего не знает ни про сеть, ни про звук.
 
@@ -56,16 +66,17 @@ Shindows, F1 при загрузке). По умолчанию — выключ�
 - `stop()` — собирает накопленные кадры → моно 16-бит PCM → WAV-байты
   (заголовок 44 байта + данные, частота = `AudioServer.get_mix_rate()`).
 - Шлёт **multipart/form-data POST** на
-  `https://api.groq.com/openai/v1/audio/transcriptions`
+  `https://api.aitunnel.ru/v1/audio/transcriptions`
   (поля: `file`=wav, `model=whisper-large-v3-turbo`, `language=ru`,
-  `response_format=json`; заголовок `Authorization: Bearer <groq key>`).
+  `response_format=json`; заголовок `Authorization: Bearer <ключ>`).
   Тело собирается вручную в `PackedByteArray`, отправка `request_raw`.
 - Сигналы: `transcribed(text: String)`, `failed(message: String)`.
-- Ключ Groq берётся тем же способом, что в `rostik_chat.gd`.
 
 ### 3. `CatChat` — «мозг» (текст → дерзкий ответ)
-- Файл: `cat_chat.gd` — по образцу `rostik_chat.gd` (тот же endpoint и модель
-  `llama-3.3-70b-versatile`).
+- Файл: `cat_chat.gd` — по образцу `rostik_chat.gd`, endpoint
+  `https://api.aitunnel.ru/v1/chat/completions`.
+- Модель берётся из `CatVoiceSettings.get_brain_model()` (можно менять из
+  консоли). Подойдут `gpt-4o-mini`, `gpt-4o`, `deepseek-r1` и др.
 - Системный промпт: Маня — кошка, отвечает по-русски женским человеческим
   языком, **дерзко и саркастично**, **коротко (1–2 предложения)** — ответ
   пойдёт в озвучку, поэтому без сценических ремарок в звёздочках и без
@@ -75,17 +86,16 @@ Shindows, F1 при загрузке). По умолчанию — выключ�
   `user://cat_chat.save`.
 - Сигналы: `reply_ready(text)`, `request_failed(message)`.
 
-### 4. `CatTTS` — «голос» (текст → аудио, Yandex)
+### 4. `CatTTS` — «голос» (текст → аудио)
 - Файл: `cat_tts.gd`.
-- POST на `https://tts.api.cloud.yandex.net/speech/v1/tts:synthesize`
-  (поля: `text`, `voice=alena`, `emotion=neutral`, `format=lpcm`,
-  `sampleRateHertz=48000`, `folderId=<folder id>`; заголовок
-  `Authorization: Api-Key <yandex key>`).
-- Ответ — сырой LPCM 16-бит моно → оборачивается в `AudioStreamWAV`
-  (`FORMAT_16_BITS`, `mix_rate=48000`, моно) → играется на `AudioStreamPlayer3D`
-  кошки (звук исходит из неё в пространстве).
-- Ключ и folderId — из `res://yandex_key.txt` (две строки), файл в `.gitignore`.
-- Сигналы: `speech_ready(stream: AudioStreamWAV)`, `failed(message)`.
+- POST на `https://api.aitunnel.ru/v1/audio/speech`
+  (тело JSON: `model=gpt-4o-mini-tts`, `voice=nova`, `input=<текст>`,
+  `response_format=mp3`, опционально `instructions` = «говори дерзко и с
+  сарказмом, как ленивая кошка»; заголовок `Authorization: Bearer <ключ>`).
+- Ответ — байты mp3 → оборачиваются в `AudioStreamMP3` (`stream.data = байты`)
+  → играются на `AudioStreamPlayer3D` кошки (звук исходит из неё в
+  пространстве).
+- Сигналы: `speech_ready(stream)`, `failed(message)`.
 
 ### 5. Кошка: навигация + оркестрация
 - `cat.gd` расширяется (или добавляется `cat_voice_controller.gd`-ребёнок).
@@ -103,6 +113,12 @@ Shindows, F1 при загрузке). По умолчанию — выключ�
   `CatSTT.start()` + подсказка «слушаю…». Отпускание → `stop()` → STT → chat →
   TTS. Если `voice_enabled = false` — V просто мяукает/ничего не делает.
 
+### Ключ и общий клиент
+- Ключ AITUNNEL — в `res://aitunnel_key.txt` (одна строка `sk-aitunnel-...`),
+  файл добавить в `.gitignore`. Разрешение ключа: env `AITUNNEL_API_KEY`,
+  иначе файл — по образцу `rostik_chat.gd`.
+- STT/Chat/TTS используют один и тот же ключ и базу.
+
 ### Субтитры (UI)
 - Небольшая панель снизу экрана: показывает фразу кошки (и, опционально, что
   расслышала из твоих слов). Автоскрытие через несколько секунд. Чтобы было
@@ -112,7 +128,9 @@ Shindows, F1 при загрузке). По умолчанию — выключ�
 - В `desktop_os.gd` `_run_bios_command` добавить `/cat`:
   - `/cat on` → `CatVoiceSettings.set_enabled(true)`
   - `/cat off` → `set_enabled(false)`
-  - `/cat status` / `/cat` → вывести текущее состояние
+  - `/cat status` / `/cat` → вывести состояние и текущую модель
+  - `/cat model <имя>` → `set_brain_model(имя)`; без аргумента — показать
+    текущую и пару подсказок (gpt-4o-mini, gpt-4o, deepseek-r1)
 - Дополнить текст `/help`.
 
 ## Поток одного разговора
@@ -121,9 +139,9 @@ Shindows, F1 при загрузке). По умолчанию — выключ�
 держишь V (рядом, voice_enabled=on)
   → CatSTT.start() запись с микрофона, подсказка «слушаю…»
 отпустил V
-  → CatSTT.stop() → WAV → Groq Whisper → текст реплики
-  → CatChat.send_message(текст) → Groq LLM → дерзкий ответ
-  → CatTTS.synthesize(ответ) → Yandex → AudioStreamWAV
+  → CatSTT.stop() → WAV → AITUNNEL transcriptions → текст реплики
+  → CatChat.send_message(текст) → AITUNNEL chat (выбранная модель) → ответ
+  → CatTTS.synthesize(ответ) → AITUNNEL speech → AudioStreamMP3
   → кошка: стоп, поворот к игроку, субтитр, проигрывание голоса
   → аудио закончилось → возврат к прогулке
 ```
@@ -142,12 +160,13 @@ Shindows, F1 при загрузке). По умолчанию — выключ�
   `cat_tts.gd` (+ правки `cat.gd`, `desktop_os.gd`, `main.tscn`).
 - `project.godot`: autoload `CatVoiceSettings`; input action `cat_talk` (V);
   `audio/driver/enable_input=true`; аудио-шина `CatMic` с `AudioEffectCapture`.
-- `res://yandex_key.txt` — новый файл (ключ + folderId), добавить в `.gitignore`.
+- `res://aitunnel_key.txt` — новый файл (ключ `sk-aitunnel-...`), в `.gitignore`.
 
 ## Что делает пользователь руками (один раз)
 
-- Завести аккаунт **Yandex Cloud**, получить **API-ключ** и **folder id** для
-  SpeechKit; вставить в `yandex_key.txt`. Будет пошаговая инструкция.
+- Уже зарегистрирован на **AITUNNEL**. Нужно скопировать **API-ключ**
+  (`sk-aitunnel-...`) и вставить его в `aitunnel_key.txt`. Будет пошаговая
+  инструкция, куда нажать.
 - При первом запуске — разрешить доступ к микрофону, если Windows спросит.
 
 ## Проверка (как убедимся, что работает)
@@ -156,17 +175,19 @@ Shindows, F1 при загрузке). По умолчанию — выключ�
 2. Навмеш: кошка ходит по разным комнатам, не сквозь стены/мебель.
 3. BIOS `/cat on` → подойти, зажать V, сказать фразу → видно распознанный
    текст, слышен ответ голосом, есть субтитр.
-4. `/cat off` → V ничего не запускает.
-5. Без ключа/интернета → мягкий субтитр, без краша.
+4. `/cat model gpt-4o` → следующий ответ идёт от другой модели.
+5. `/cat off` → V ничего не запускает.
+6. Без ключа/интернета → мягкий субтитр, без краша.
 
 ## Самые рискованные места (проверять изолированно)
 
 - Захват кадров микрофона и корректная сборка WAV.
-- multipart-запрос к Groq Whisper.
-- Yandex LPCM → `AudioStreamWAV` (частота/формат).
+- multipart-запрос к `/v1/audio/transcriptions`.
+- Проигрывание mp3 из памяти через `AudioStreamMP3.data`.
 
 ## Вне рамок (YAGNI)
 
-- Эмоции/интонации голоса под настроение, разные голоса.
+- Перевод Ростика на AITUNNEL (потом, тем же ключом).
+- Эмоции/интонации голоса под настроение, разные голоса кошки.
 - Длинные диалоги с глубокой памятью, переключение тем.
 - Реакция кошки на события мира (свет, время суток) — потом.
