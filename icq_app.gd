@@ -4,6 +4,7 @@ extends Control
 
 signal attention
 signal world_event(name: String)
+signal notification_requested(title: String, body: String, kind: String, payload: Dictionary)
 
 const RostikChatScript := preload("res://rostik_chat.gd")
 
@@ -13,10 +14,13 @@ const BURST_PAUSE_MIN := 1.4
 const BURST_PAUSE_MAX := 3.0
 const ERASE_CHANCE := 0.22
 const MAX_LOG_LINES := 48
+const AWAY_DELAY := 36.0
 
 var _file_store
 var _chat: RostikChat
+var _using_shared_chat := false
 var _audio: AudioStreamPlayer
+var _away_timer: Timer
 var _log: RichTextLabel
 var _status: Label
 var _input: LineEdit
@@ -26,7 +30,6 @@ var _chat_waiting := false
 var _typing_id := 0
 var _delivery_id := 0
 var _beep_id := 0
-var _greeted_this_session := false
 var _window_active := false
 var _online := true
 
@@ -35,10 +38,16 @@ func setup(file_store) -> void:
 	_file_store = file_store
 
 
+func use_shared_chat(chat: RostikChat) -> void:
+	_chat = chat
+	_using_shared_chat = true
+
+
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_build_ui()
 	_setup_audio()
+	_setup_status_timer()
 	_setup_chat()
 	_connect_to_rostik()
 
@@ -47,8 +56,27 @@ func _exit_tree() -> void:
 	_online = false
 	_delivery_id += 1
 	_typing_id += 1
-	if _chat != null:
+	if not _using_shared_chat and _chat != null:
 		_chat.cancel()
+
+
+func is_waiting_for_reply() -> bool:
+	return _chat_waiting
+
+
+func handle_rostik_reply(text: String) -> void:
+	_on_rostik_reply(text)
+
+
+func handle_rostik_error(message: String) -> void:
+	_on_rostik_error(message)
+
+
+func display_inbox(messages: Array) -> void:
+	for item in messages:
+		var text := str(item).strip_edges()
+		if not text.is_empty():
+			_on_rostik_reply(text)
 
 
 func set_window_active(active: bool) -> void:
@@ -137,26 +165,39 @@ func _setup_audio() -> void:
 	add_child(_audio)
 
 
+func _setup_status_timer() -> void:
+	_away_timer = Timer.new()
+	_away_timer.name = "RostikAwayTimer"
+	_away_timer.one_shot = true
+	_away_timer.wait_time = AWAY_DELAY
+	_away_timer.timeout.connect(_on_away_timeout)
+	add_child(_away_timer)
+
+
 func _setup_chat() -> void:
-	_chat = RostikChatScript.new()
-	_chat.name = "RostikChat"
-	add_child(_chat)
-	_chat.reply_ready.connect(_on_rostik_reply)
-	_chat.request_failed.connect(_on_rostik_error)
+	if _chat == null:
+		_chat = RostikChatScript.new()
+		_chat.name = "RostikChat"
+		add_child(_chat)
+		_chat.reply_ready.connect(_on_rostik_reply)
+		_chat.request_failed.connect(_on_rostik_error)
 
 
 func _connect_to_rostik() -> void:
 	_online = true
 	_chat_waiting = false
 	_write("* dialing rostik...")
-	_write("* online. напиши что-нибудь")
-	_set_status("Ростик [в сети]")
-	if _chat != null and not _greeted_this_session:
-		_greeted_this_session = true
+	_write("* online — Ростик в сети")
+	_set_status_online()
+	_reset_away_timer()
+	if _chat != null and _chat.is_busy():
 		_chat_waiting = true
-		_set_status("Ростик [печатает...]")
+		_set_status_typing()
 		_start_typing_indicator()
-		_chat.greet(_chat.has_saved_conversation())
+	if _input != null:
+		_input.editable = true
+	if _send_button != null:
+		_send_button.disabled = false
 
 
 func _disconnect_from_rostik() -> void:
@@ -166,7 +207,7 @@ func _disconnect_from_rostik() -> void:
 	_stop_typing_indicator()
 	if _chat != null:
 		_chat.cancel()
-	_set_status("Ростик [не в сети]")
+	_set_status("Ростик [оффлайн]")
 	_write("* disconnected from rostik")
 	if _input != null:
 		_input.editable = false
@@ -190,8 +231,9 @@ func _handle_chat_input(text: String) -> void:
 	_write("[%s] you> %s" % [_now(), text])
 	_input.clear()
 	_play_send_blip()
+	_reset_away_timer()
 	_chat_waiting = true
-	_set_status("Ростик [печатает...]")
+	_set_status_typing()
 	_start_typing_indicator()
 	if _chat != null:
 		_chat.send_message(text)
@@ -202,7 +244,8 @@ func _on_rostik_reply(text: String) -> void:
 	_stop_typing_indicator()
 	if not _online:
 		return
-	_set_status("Ростик [в сети]")
+	_set_status_online()
+	_reset_away_timer()
 	var parsed := _parse_rostik(text)
 	var segments: Array[String] = []
 	if not str(parsed.clean).is_empty():
@@ -216,7 +259,7 @@ func _on_rostik_error(message: String) -> void:
 	if not _online:
 		return
 	_play_error_buzz()
-	_set_status("ошибка API/сети")
+	_set_status("Ростик [молчит подозрительно]")
 	_write("* ошибка API/сети: " + message)
 
 
@@ -264,14 +307,15 @@ func _deliver_rostik(segments: Array[String], files: Dictionary = {}, events: Ar
 			return
 		if index > 0:
 			_chat_waiting = true
-			_set_status("Ростик [печатает...]")
+			_set_status_typing()
 			_start_typing_indicator()
 			await get_tree().create_timer(randf_range(BURST_PAUSE_MIN, BURST_PAUSE_MAX)).timeout
 			_chat_waiting = false
 			_stop_typing_indicator()
 			if not _is_delivery_current(id):
 				return
-			_set_status("Ростик [в сети]")
+			_set_status_online()
+			_reset_away_timer()
 		await _emit_rostik_segment(segments[index])
 		if not _is_delivery_current(id):
 			return
@@ -303,7 +347,7 @@ func _emit_rostik_segment(segment: String) -> void:
 		var line := raw_line.strip_edges()
 		if not line.is_empty():
 			_write("[%s] Rostik> %s" % [_now(), line])
-	_notify_attention()
+			_notify_attention("Аська", line, "icq", {})
 
 
 func _receive_file(name: String, content: String) -> void:
@@ -312,7 +356,7 @@ func _receive_file(name: String, content: String) -> void:
 	_play_message_chime()
 	_write("* Ростик отправляет " + name)
 	_write("  открой его в Мой компьютер")
-	_notify_attention()
+	_notify_attention("Новый файл", name, "file", {"path": "c:/received/" + name.to_lower()})
 
 
 func _start_typing_indicator() -> void:
@@ -354,6 +398,8 @@ func _write(line: String) -> void:
 	_history.append(line)
 	_trim_history()
 	_refresh_log()
+	if _file_store != null and _file_store.has_method("append_chat_log"):
+		_file_store.append_chat_log(line)
 
 
 func _trim_history() -> void:
@@ -394,7 +440,29 @@ func _set_status(text: String) -> void:
 		_status.text = text
 
 
-func _notify_attention() -> void:
+func _set_status_online() -> void:
+	_set_status("Ростик [online]")
+
+
+func _set_status_typing() -> void:
+	_set_status("Ростик [печатает...]")
+
+
+func _reset_away_timer() -> void:
+	if _away_timer == null:
+		return
+	_away_timer.stop()
+	if _online and not _chat_waiting:
+		_away_timer.start()
+
+
+func _on_away_timeout() -> void:
+	if _online and not _chat_waiting:
+		_set_status("Ростик [отошел]")
+
+
+func _notify_attention(title := "Аська", body := "Новое сообщение", kind := "icq", payload := {}) -> void:
+	notification_requested.emit(title, body, kind, payload)
 	if not _window_active:
 		attention.emit()
 

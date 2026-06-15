@@ -52,6 +52,7 @@ var _prompt_hint_id := 0
 var _active := false
 var _powered_on := false
 var _booting := false
+var _bios_setup_active := false
 
 @export var room_lights_path: NodePath   ## node holding room Light3D(s); empty = auto-find
 
@@ -84,6 +85,12 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _booting and event is InputEventKey:
+		var key := event as InputEventKey
+		if key.pressed and not key.echo and key.keycode == KEY_F1:
+			_enter_bios_setup()
+			get_viewport().set_input_as_handled()
+			return
 	if not _active:
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -98,11 +105,8 @@ func _process(delta: float) -> void:
 func open_terminal(_by: Node = null) -> void:
 	if _active:
 		return
-	if not _powered_on:
+	if not _powered_on and not _booting:
 		_flash_interaction_hint("TURN ON COMPUTER FIRST")
-		return
-	if _booting:
-		_flash_interaction_hint("COMPUTER IS BOOTING...")
 		return
 	_active = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -116,6 +120,10 @@ func open_terminal(_by: Node = null) -> void:
 	if _prompt != null:
 		_prompt.visible = false
 	_show_screen_layer(true)
+	if _desktop != null and _desktop.has_method("set_screen_active"):
+		_desktop.set_screen_active(true)
+	if _booting and _bios_setup_active and _desktop != null:
+		_desktop.call_deferred("focus_bios_command")
 
 
 func toggle_power(_by: Node = null) -> void:
@@ -140,6 +148,7 @@ func power_off() -> void:
 	if _active:
 		close_terminal()
 	_booting = false
+	_bios_setup_active = false
 	_boot_id += 1
 	_set_powered(false)
 
@@ -168,6 +177,8 @@ func close_terminal() -> void:
 		return
 	_active = false
 	_show_screen_layer(false)
+	if _desktop != null and _desktop.has_method("set_screen_active"):
+		_desktop.set_screen_active(false)
 	if _player != null:
 		_player.set_physics_process(true)
 		_player.set_process_unhandled_input(true)
@@ -206,6 +217,7 @@ func _build_viewport() -> void:
 	_desktop = DesktopOSScript.new()
 	_desktop.name = "DesktopOS"
 	_desktop.world_event.connect(trigger_world_event)
+	_desktop.bios_resume_requested.connect(_on_bios_resume_requested)
 	_viewport.add_child(_desktop)
 
 
@@ -615,22 +627,53 @@ func _is_boot_current(boot_id: int) -> bool:
 	return _powered_on and _booting and boot_id == _boot_id
 
 
+func _enter_bios_setup() -> void:
+	if not _booting:
+		return
+	if _bios_setup_active:
+		if not _active:
+			open_terminal()
+		if _desktop != null:
+			_desktop.call_deferred("focus_bios_command")
+		return
+	_bios_setup_active = true
+	if not _active:
+		open_terminal()
+	if _desktop != null:
+		_desktop.enter_bios_setup()
+
+
+func _on_bios_resume_requested() -> void:
+	_bios_setup_active = false
+
+
+func _wait_while_bios_setup(boot_id: int) -> bool:
+	while _is_boot_current(boot_id) and _bios_setup_active:
+		await get_tree().create_timer(0.1).timeout
+	return _is_boot_current(boot_id)
+
+
 func _boot_write(boot_id: int, line: String, delay: float, activity_blink := false) -> bool:
 	if not _is_boot_current(boot_id):
+		return false
+	if not await _wait_while_bios_setup(boot_id):
 		return false
 	if activity_blink:
 		_blink_activity_once()
 	if _desktop != null:
 		_desktop.print_bios(line)
 	await get_tree().create_timer(delay).timeout
-	return _is_boot_current(boot_id)
+	return await _wait_while_bios_setup(boot_id)
 
 
 func _boot_sequence() -> void:
 	_booting = true
 	_powered_on = true
+	_bios_setup_active = false
 	_boot_id += 1
 	var boot_id := _boot_id
+	if _desktop != null:
+		_desktop.begin_bios_boot()
 	_start_drive_audio()
 	_set_power_led(true)
 	_set_activity_led(true)
@@ -640,34 +683,55 @@ func _boot_sequence() -> void:
 		return
 	_play_boot_beep()
 	_tween_screen_emission(1.65, 0.12)
-	if not await _boot_write(boot_id, "AcerAlb BIOS v1.45", 0.42):
+	if not await _boot_write(boot_id, "AcerAlb BIOS v1.45", 0.58):
 		return
-	if not await _boot_write(boot_id, "(C) 1997 AlbSystems ROM", 0.32):
+	if not await _boot_write(boot_id, "(C) 1997 AlbSystems ROM", 0.44):
 		return
-	if not await _boot_write(boot_id, "CPU: Intel 486DX2 @ 66 MHz", 0.34):
+	if not await _boot_write(boot_id, "Press F1 to enter SETUP / developer console", 1.65):
 		return
-	if not await _boot_write(boot_id, "Base memory: 640K OK", 0.36, true):
+	if not await _boot_write(boot_id, "CPU: Intel 486DX2 @ 66 MHz", 0.48):
 		return
-	if not await _boot_write(boot_id, "Extended memory: 8192K OK", 0.42, true):
+	if not await _boot_write(boot_id, "Base memory: 640K OK", 0.58, true):
 		return
-	if not await _boot_write(boot_id, "Keyboard controller... OK", 0.34):
+	if not await _boot_write(boot_id, "Extended memory: 8192K OK", 0.62, true):
 		return
-	if not await _boot_write(boot_id, "CMOS battery... weak", 0.46):
+	if not await _boot_write(boot_id, "Keyboard controller... OK", 0.46):
 		return
-	if not await _boot_write(boot_id, "Detecting IDE drives...", 0.52, true):
+	if not await _boot_write(boot_id, "CMOS battery... weak", 0.62):
 		return
-	if not await _boot_write(boot_id, "Primary Master: ROOM45_DISK 512MB", 0.42, true):
+	if randf() < 0.04:
+		if not await _boot_write(boot_id, "ANTENNA BUS: someone whispered behind IRQ7", 0.72):
+			return
+	if not await _boot_write(boot_id, "Detecting IDE drives...", 0.72, true):
 		return
-	if not await _boot_write(boot_id, "Booting from C:\\", 0.46):
+	if not await _boot_write(boot_id, "Primary Master: ROOM45_DISK 512MB", 0.58, true):
 		return
-	if not await _boot_write(boot_id, "Loading ROOM45.SYS", 0.52, true):
+	var boot_priority := "HDD"
+	if _desktop != null and _desktop.has_method("get_bios_boot_priority"):
+		boot_priority = str(_desktop.get_bios_boot_priority())
+	if not await _boot_write(boot_id, "Press F1 now for SETUP", 1.20):
 		return
-	if not await _boot_write(boot_id, "Starting Shindows XP...", 0.48):
+	if boot_priority == "FLOPPY":
+		if not await _boot_write(boot_id, "Boot priority: FLOPPY", 0.42, true):
+			return
+		if not await _boot_write(boot_id, "Drive A: not ready. Falling back to HDD...", 0.86, true):
+			return
+	elif boot_priority == "ANTENNA":
+		if not await _boot_write(boot_id, "Boot priority: ANTENNA", 0.42, true):
+			return
+		if not await _boot_write(boot_id, "Listening to local signal... no bootable station", 0.86, true):
+			return
+	if not await _boot_write(boot_id, "Booting from C:\\", 0.58):
+		return
+	if not await _boot_write(boot_id, "Loading ROOM45.SYS", 0.66, true):
+		return
+	if not await _boot_write(boot_id, "Starting Shindows XP...", 0.58):
 		return
 	if _desktop != null:
 		_desktop.run_os_boot()
 	_tween_screen_emission(1.4, 0.35)
 	_booting = false
+	_bios_setup_active = false
 	print("[SHINDOWS] bios done -> os boot")
 
 

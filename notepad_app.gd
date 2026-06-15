@@ -6,6 +6,7 @@ signal title_changed(title: String)
 
 var _file_store
 var _file_name := ""
+var _display_name := ""
 var _title_label: Label
 var _body: RichTextLabel
 
@@ -22,6 +23,7 @@ func _ready() -> void:
 
 func open_file(name: String) -> void:
 	_file_name = name
+	_display_name = name.get_file()
 	_refresh_file()
 	title_changed.emit(get_window_title())
 
@@ -29,7 +31,7 @@ func open_file(name: String) -> void:
 func get_window_title() -> String:
 	if _file_name.is_empty():
 		return "Блокнот"
-	return "Блокнот - " + _file_name
+	return "Блокнот - " + (_display_name if not _display_name.is_empty() else _file_name)
 
 
 func _build_ui() -> void:
@@ -81,7 +83,15 @@ func _refresh_file() -> void:
 		_title_label.text = "Файл не выбран"
 		_body.text = ""
 		return
-	_title_label.text = _file_name
+	var item := {}
+	if _file_store != null and _file_store.has_method("get_item"):
+		item = _file_store.get_item(_file_name)
+		if not item.is_empty():
+			_display_name = str(item.get("name", _display_name))
+	_title_label.text = _display_name if not _display_name.is_empty() else _file_name
+	if bool(item.get("locked", false)):
+		_body.text = str(item.get("error", "Файл занят неизвестным процессом."))
+		return
 	if _file_store == null or not _file_store.has_method("has_file") or not _file_store.has_file(_file_name):
 		_body.text = "Файл не найден: " + _file_name
 		return

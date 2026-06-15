@@ -62,6 +62,8 @@
 [ext_resource type="PackedScene" uid="uid://cabnjm2xn0c2g" path="res://models/washing_machine.glb" id="51_washer"]
 [ext_resource type="PackedScene" uid="uid://biqfrpyee6yer" path="res://bathroom_tile_color_3d_scan.glb" id="52_btile"]
 [ext_resource type="PackedScene" uid="uid://cc563teoq4myu" path="res://models/baseboard.glb" id="53_baseboard"]
+[ext_resource type="Script" uid="uid://c1i6mjcstom3k" path="res://cat.gd" id="60_catgd"]
+[ext_resource type="PackedScene" uid="uid://dt6cawnkgxt26" path="res://models/cat_anim.glb" id="60_catglb"]
 
 [sub_resource type="ShaderMaterial" id="SkyMat"]
 shader = ExtResource("40_sky")
@@ -1028,6 +1030,10 @@ part_origin = Vector3(-1.56278, -0.001863, -1.856035)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0928967, 0.067130566)
 shape = SubResource("ZalSofaCol")
 
+[node name="Cat" parent="Zal" unique_id=259110999 instance=ExtResource("60_catglb")]
+transform = Transform3D(0.455, 0, 0, 0, 0.455, 0, 0, 0, 0.455, 2, 0.02, 5)
+script = ExtResource("60_catgd")
+
 [node name="ZalCarpet" parent="Zal" unique_id=314810617 instance=ExtResource("32_carpet")]
 transform = Transform3D(0.55, 0, 0, 0, 0.55, 0, 0, 0, 0.55, 2, 0.006, 5.0687)
 
@@ -1248,7 +1254,7 @@ omni_range = 6.0
 omni_attenuation = 0.45
 
 [node name="Player" parent="." unique_id=821891331 instance=ExtResource("1_player")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 6, 0.1, 3.3)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.037701845, -0.04842785, -1.3283021)
 prompt_root_path = NodePath("../UI/InteractionPrompt")
 prompt_label_path = NodePath("../UI/InteractionPrompt/PromptLabel")
 
@@ -1465,7 +1471,6 @@ player_path = NodePath("../Player")
 crosshair_path = NodePath("../UI/Crosshair")
 prompt_path = NodePath("../UI/InteractionPrompt")
 room_lights_path = NodePath("../ChandelierLights")
-font_path = "res://fonts/Perfect DOS VGA 437.ttf"
 
 [node name="SofaBody" type="StaticBody3D" parent="." unique_id=757015445]
 

@@ -151,6 +151,8 @@ var _http: HTTPRequest
 var _history: Array = []
 var _busy := false
 var _generation := 0   ## bumped on reset so a stale reply after a delay is ignored
+var _last_messages: Array = []
+var _empty_retry_pending := false
 
 
 func _ready() -> void:
@@ -188,6 +190,7 @@ func get_transcript_lines() -> Array:
 ## Stop an in-flight request without forgetting the conversation.
 func cancel() -> void:
 	_generation += 1
+	_empty_retry_pending = false
 	if _busy and _http != null:
 		_http.cancel_request()
 	_busy = false
@@ -205,19 +208,21 @@ func send_message(text: String) -> void:
 		return
 	_history.append({"role": "user", "content": text})
 	_trim_history()
+	_empty_retry_pending = true
 	if not _dispatch(_build_messages()):
 		_history.pop_back()
 
 
-## Ask Ростик to write first (on connecting). `returning` = there is prior history.
+## Ask Ростик to write first when he notices the friend online.
 func greet(returning: bool) -> void:
 	if _busy:
 		return
 	var instruction: String
 	if returning:
-		instruction = "Друг только что снова появился в аське после того как пропадал. Напиши ему ПЕРВЫМ 1-2 коротких сообщения: поприкалывайся что он куда-то слинял, спроси где был или сразу зови на движуху."
+		instruction = "Кореш снова в аське после перерыва. Напиши ему ПЕРВЫМ 1-2 коротких сообщения по-пацански: подколись, спроси где был или сразу зови на движуху."
 	else:
-		instruction = "Друг только что зашёл в аську. Поздоровайся ПЕРВЫМ 1-2 короткими сообщениями по-пацански, можешь сразу позвать на движуху."
+		instruction = "Кореш только что зашёл в аську. Поздоровайся ПЕРВЫМ 1-2 короткими сообщениями по-пацански, можешь сразу звать на движуху."
+	_empty_retry_pending = true
 	_dispatch(_build_messages(instruction))
 
 
@@ -235,6 +240,7 @@ func _dispatch(messages: Array) -> bool:
 	if key.is_empty():
 		request_failed.emit("нет ключа — создай groq_key.txt")
 		return false
+	_last_messages = messages.duplicate(true)
 	var body := {
 		"model": MODEL,
 		"messages": messages,
@@ -272,14 +278,20 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 	var choices: Variant = json.get("choices", [])
 	if not (choices is Array) or (choices as Array).is_empty():
 		_busy = false
+		if _retry_empty_response():
+			return
 		request_failed.emit("ростик чёт молчит...")
 		return
 
 	var content := str(choices[0].get("message", {}).get("content", "")).strip_edges()
 	if content.is_empty():
 		_busy = false
+		if _retry_empty_response():
+			return
 		request_failed.emit("ростик чёт молчит...")
 		return
+
+	_empty_retry_pending = false
 
 	# Fake a human typing pause that scales with how long the reply is.
 	var delay := minf(
@@ -294,6 +306,14 @@ func _on_request_completed(result: int, response_code: int, _headers: PackedStri
 	_trim_history()
 	_save_history()
 	reply_ready.emit(content)
+
+
+func _retry_empty_response() -> bool:
+	if not _empty_retry_pending or _last_messages.is_empty():
+		return false
+	_empty_retry_pending = false
+	call_deferred("_dispatch", _last_messages.duplicate(true))
+	return true
 
 
 func _server_error_text(code: int) -> String:
