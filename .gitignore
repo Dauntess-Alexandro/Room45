@@ -3,3 +3,6 @@ groq_key.txt
 
 # AITUNNEL API key — never commit this
 aitunnel_key.txt
+
+# Yandex SpeechKit key + folder id — never commit this
+yandex_key.txt

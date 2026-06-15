@@ -145,7 +145,7 @@ func _on_reply(text: String) -> void:
 	CatSubtitle.show_line("Маня: " + text, 8.0)
 	_tts.synthesize(text)
 
-func _on_speech(stream: AudioStreamMP3) -> void:
+func _on_speech(stream: AudioStreamWAV) -> void:
 	_voice.stream = stream
 	_voice.play()
 
