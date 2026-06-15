@@ -116,9 +116,13 @@ func _on_completed(result: int, code: int, _h: PackedStringArray, body: PackedBy
 	if not (choices is Array) or (choices as Array).is_empty():
 		request_failed.emit("маня молчит")
 		return
-	var content := str(choices[0].get("message", {}).get("content", "")).strip_edges()
+	var msg: Variant = choices[0].get("message", {})
+	var raw: Variant = msg.get("content") if typeof(msg) == TYPE_DICTIONARY else null
+	# Some models (reasoning ones) return content == null — treat as silence,
+	# never as the literal text "<null>".
+	var content := ("" if raw == null else str(raw)).strip_edges()
 	if content.is_empty():
-		request_failed.emit("маня молчит")
+		request_failed.emit("маня молчит (модель не ответила)")
 		return
 	_history.append({"role": "assistant", "content": content})
 	_trim()
