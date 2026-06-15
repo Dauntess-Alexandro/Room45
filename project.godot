@@ -16,6 +16,11 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 driver/enable_input=true
 
+[navigation]
+
+3d/default_cell_size=0.1
+3d/default_cell_height=0.1
+
 [application]
 
 config/name="Room45 - VotV Style"

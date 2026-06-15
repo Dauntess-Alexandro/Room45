@@ -64,6 +64,7 @@
 [ext_resource type="PackedScene" uid="uid://cc563teoq4myu" path="res://models/baseboard.glb" id="53_baseboard"]
 [ext_resource type="Script" uid="uid://c1i6mjcstom3k" path="res://cat.gd" id="60_catgd"]
 [ext_resource type="PackedScene" uid="uid://dt6cawnkgxt26" path="res://models/cat_anim.glb" id="60_catglb"]
+[ext_resource type="Script" path="res://navmesh_baker.gd" id="61_navbaker"]
 
 [sub_resource type="ShaderMaterial" id="SkyMat"]
 shader = ExtResource("40_sky")
@@ -382,7 +383,21 @@ shader_parameter/noise_strength = 0.015
 shader_parameter/color_levels = 64.0
 shader_parameter/retro_mix = 0.55
 
+[sub_resource type="NavigationMesh" id="CatNavMesh"]
+geometry_parsed_geometry_type = 0
+geometry_source_geometry_mode = 0
+cell_size = 0.1
+cell_height = 0.1
+agent_radius = 0.18
+agent_height = 0.3
+agent_max_climb = 0.1
+agent_max_slope = 30.0
+
 [node name="Main" type="Node3D" unique_id=554002448]
+
+[node name="CatNavRegion" type="NavigationRegion3D" parent="." unique_id=771001001]
+navigation_mesh = SubResource("CatNavMesh")
+script = ExtResource("61_navbaker")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1966734883]
 environment = SubResource("Env")
