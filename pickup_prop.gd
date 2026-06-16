@@ -24,6 +24,22 @@ func get_prompt() -> String:
 	return "[E]  положить" if _held else "[E]  взять"
 
 
+func can_place(player: Node3D) -> bool:
+	var cam := player.get_node_or_null("Camera3D") as Camera3D
+	if cam == null:
+		return false
+	var home_pos := _home_transform.origin
+	if player.global_position.distance_to(home_pos) > 3.0:
+		return false
+	var ray_dir := -cam.global_basis.z
+	var to_home := home_pos - cam.global_position
+	var along := to_home.dot(ray_dir)
+	if along <= 0.0:
+		return false  ## home is behind the camera
+	var closest := cam.global_position + ray_dir * along
+	return closest.distance_to(home_pos) <= 0.5
+
+
 func interact(by: Node) -> void:
 	if _held:
 		_place()

@@ -157,7 +157,7 @@ func _update_interaction() -> void:
 			_held_prop = null
 			_current_target = null
 			_set_prompt_visible(false)
-		else:
+		elif _held_prop.can_place(self):
 			_current_target = _held_prop
 			_refresh_prompt_text()
 			_set_prompt_visible(true)
@@ -167,6 +167,9 @@ func _update_interaction() -> void:
 					_held_prop = null
 					_current_target = null
 					_set_prompt_visible(false)
+		else:
+			_current_target = null
+			_set_prompt_visible(false)
 		return
 
 	if _grabbed_door != null:
