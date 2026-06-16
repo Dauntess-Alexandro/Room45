@@ -67,6 +67,7 @@
 [ext_resource type="Script" uid="uid://c1i6mjcstom3k" path="res://cat.gd" id="60_catgd"]
 [ext_resource type="PackedScene" uid="uid://dt6cawnkgxt26" path="res://models/cat_anim.glb" id="60_catglb"]
 [ext_resource type="Script" path="res://navmesh_baker.gd" id="61_navbaker"]
+[ext_resource type="Script" path="res://pickup_prop.gd" id="62_pickup_prop"]
 
 [sub_resource type="ShaderMaterial" id="SkyMat"]
 shader = ExtResource("40_sky")
@@ -1277,6 +1278,7 @@ omni_attenuation = 0.45
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.037701845, -0.04842785, -1.3283021)
 prompt_root_path = NodePath("../UI/InteractionPrompt")
 prompt_label_path = NodePath("../UI/InteractionPrompt/PromptLabel")
+interaction_passthrough_paths = [NodePath("../Furniture/ShelfBody")]
 
 [node name="Furniture" type="Node3D" parent="." unique_id=681028393]
 script = ExtResource("3_furn")
@@ -1475,16 +1477,13 @@ transform = Transform3D(0.1, 0, 0, 0, -4.371139e-09, -0.1, 0, 0.1, -4.371139e-09
 [node name="Corsair1Petard" parent="Furniture" instance=ExtResource("33_corsair1")]
 transform = Transform3D(0.0175, 0, 0, 0, 0.0175, 0, 0, 0, 0.0175, 0.958, 0.7926, 0.435)
 
-[node name="BasicLighter" type="StaticBody3D" parent="Furniture"]
+[node name="BasicLighter" type="RigidBody3D" parent="Furniture"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.918, 0.799, 0.405)
-script = ExtResource("2_inter")
-kind = 2
-prompt_text = "TAKE LIGHTER"
-max_interact_distance = 1.6
-pickup_visual_path = NodePath("Model")
-pickup_hold_position = Vector3(0.2, -0.23, -0.48)
-pickup_hold_rotation_degrees = Vector3(68, 8, -14)
-pickup_hold_scale = Vector3(0.04, 0.04, 0.04)
+script = ExtResource("62_pickup_prop")
+freeze = true
+mass = 0.1
+linear_damp = 0.5
+angular_damp = 2.0
 
 [node name="Model" parent="Furniture/BasicLighter" instance=ExtResource("34_lighter")]
 transform = Transform3D(0, 0, 0.04, 0, 0.04, 0, -0.04, 0, 0, 0, 0, 0)
