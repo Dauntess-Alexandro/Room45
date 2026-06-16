@@ -40,6 +40,7 @@ extends CharacterBody3D
 # --- Node references ---------------------------------------------------------
 @onready var camera: Camera3D = $Camera3D
 @onready var interaction_ray: RayCast3D = $Camera3D/InteractionRay
+@onready var held_item_anchor: Node3D = get_node_or_null("Camera3D/HeldItemAnchor") as Node3D
 @onready var capsule: CollisionShape3D = $CollisionShape3D
 @onready var prompt_root: Control = get_node_or_null(prompt_root_path)
 @onready var prompt_label: Label = get_node_or_null(prompt_label_path)
@@ -51,6 +52,7 @@ var _is_crouching: bool = false
 var _current_target: Object = null
 var _grabbed_door: Node = null
 var _grab_button: int = 0
+var _held_item: Node3D = null
 
 
 func _ready() -> void:
@@ -213,3 +215,36 @@ func _refresh_prompt_text() -> void:
 func _set_prompt_visible(value: bool) -> void:
 	if prompt_root != null:
 		prompt_root.visible = value
+
+
+func hold_item(
+	item: Node3D,
+	local_position: Vector3 = Vector3(0.22, -0.22, -0.55),
+	local_rotation_degrees: Vector3 = Vector3.ZERO,
+	local_scale: Vector3 = Vector3.ONE
+) -> bool:
+	if item == null or held_item_anchor == null:
+		return false
+	if _held_item != null and is_instance_valid(_held_item):
+		return false
+
+	var previous_parent := item.get_parent()
+	if previous_parent != null:
+		previous_parent.remove_child(item)
+	held_item_anchor.add_child(item)
+	item.position = local_position
+	item.rotation_degrees = local_rotation_degrees
+	item.scale = local_scale
+	_disable_item_collision(item)
+	_held_item = item
+	return true
+
+
+func _disable_item_collision(node: Node) -> void:
+	if node is CollisionObject3D:
+		(node as CollisionObject3D).collision_layer = 0
+		(node as CollisionObject3D).collision_mask = 0
+	if node is CollisionShape3D:
+		(node as CollisionShape3D).disabled = true
+	for child in node.get_children():
+		_disable_item_collision(child)

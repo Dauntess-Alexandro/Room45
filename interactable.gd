@@ -62,6 +62,12 @@ enum Kind { DOOR, LIGHT_SWITCH, PICKUP, COMPUTER, COMPUTER_POWER }
 @export_group("Computer")
 @export var target_terminal_path: NodePath   ## Node with open_terminal(player)
 
+@export_group("Pickup")
+@export var pickup_visual_path: NodePath     ## Optional child Node3D to hold instead of this hitbox.
+@export var pickup_hold_position: Vector3 = Vector3(0.22, -0.22, -0.55)
+@export var pickup_hold_rotation_degrees: Vector3 = Vector3.ZERO
+@export var pickup_hold_scale: Vector3 = Vector3.ONE
+
 @export_group("Sound")
 @export var click_sound: AudioStream          ## Played on each switch toggle (fallback)
 @export var click_sounds: Array[AudioStream] = []  ## If set, a random one plays each toggle
@@ -128,7 +134,7 @@ func interact(_by: Node = null) -> void:
 		Kind.LIGHT_SWITCH:
 			_toggle_light()
 		Kind.PICKUP:
-			_pickup()
+			_pickup(_by)
 		Kind.COMPUTER:
 			_use_computer(_by)
 		Kind.COMPUTER_POWER:
@@ -358,9 +364,36 @@ func _play_click() -> void:
 
 
 # --- Pickup ------------------------------------------------------------------
-func _pickup() -> void:
+func _pickup(by: Node = null) -> void:
+	var held_node: Node3D = self
+	if not pickup_visual_path.is_empty():
+		var visual := get_node_or_null(pickup_visual_path) as Node3D
+		if visual != null:
+			held_node = visual
+
+	if by != null and by.has_method("hold_item"):
+		_try_hold_pickup(by, held_node)
+		return
+
 	# Hook for VFX/SFX here (particles, sound) before removal if desired.
 	queue_free()
+
+
+func _try_hold_pickup(by: Node, held_node: Node3D) -> bool:
+	if by == null or not by.has_method("hold_item"):
+		return false
+	var picked_up := bool(by.call(
+		"hold_item",
+		held_node,
+		pickup_hold_position,
+		pickup_hold_rotation_degrees,
+		pickup_hold_scale
+	))
+	if picked_up:
+		if held_node != self:
+			queue_free()
+		return true
+	return false
 
 
 # --- Computer ----------------------------------------------------------------
