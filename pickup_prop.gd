@@ -62,16 +62,31 @@ func _place(player: Node3D) -> void:
 		_player = null
 		return
 
-	var ray := player.get("interaction_ray") as RayCast3D
+	var cam := player.get_node_or_null("Camera3D") as Camera3D
+	if cam == null:
+		return
+
+	# Fresh ray with no passthrough exceptions — solid furniture surfaces block it.
+	var space := get_world_3d().direct_space_state
+	var ray_from := cam.global_position
+	var ray_to   := cam.global_position + (-cam.global_basis.z) * PLACE_DIST
+	var query    := PhysicsRayQueryParameters3D.create(ray_from, ray_to)
+	query.collision_mask = 1  # world / static geometry only
+
+	var hit := space.intersect_ray(query)
+
 	var place_pos: Vector3
-	if ray != null and ray.is_colliding():
-		place_pos = ray.get_collision_point() + ray.get_collision_normal() * 0.05
-	else:
-		var cam := player.get_node_or_null("Camera3D") as Camera3D
-		if cam != null:
-			place_pos = cam.global_position + (-cam.global_basis.z) * PLACE_DIST
+	if hit:
+		var normal: Vector3 = hit["normal"]
+		var to_cam := (cam.global_position - (hit["position"] as Vector3)).normalized()
+		if normal.dot(to_cam) > 0.0:
+			# Front face of a solid surface — valid placement spot.
+			place_pos = hit["position"] + normal * 0.06
 		else:
-			place_pos = player.global_position + Vector3(0, 0.5, -1.0)
+			# Back face or interior — fall back to drop in front.
+			place_pos = cam.global_position + (-cam.global_basis.z) * (PLACE_DIST * 0.5)
+	else:
+		place_pos = cam.global_position + (-cam.global_basis.z) * (PLACE_DIST * 0.5)
 
 	var anchor := _visual.get_parent()
 	anchor.remove_child(_visual)
