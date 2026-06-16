@@ -3,8 +3,8 @@ extends RigidBody3D
 @export var visual_path: NodePath = NodePath("Model")
 
 ## Variant 1 — tuned hold transform
-const HOLD_POS   := Vector3(0.17, -0.27, -0.46)
-const HOLD_ROT   := Vector3(65.0, 22.0, -6.0)
+const HOLD_POS   := Vector3(0.14, -0.30, -0.43)
+const HOLD_ROT   := Vector3(15.0, 40.0, -8.0)
 const HOLD_SCALE := Vector3(0.04, 0.04, 0.04)
 
 ## Variant 2 — sway while walking
