@@ -153,7 +153,8 @@ func _update_interaction() -> void:
 	if _grabbed_prop != null:
 		var still_valid := is_instance_valid(_grabbed_prop)
 		var holding := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-		if not holding or not still_valid:
+		var still_carrying: bool = still_valid and _grabbed_prop.is_being_carried()
+		if not holding or not still_valid or not still_carrying:
 			if still_valid:
 				_grabbed_prop.grab_end()
 			_grabbed_prop = null

@@ -1,8 +1,9 @@
 extends RigidBody3D
 
-const CARRY_DIST := 1.2
-const SPRING := 15.0
-const MAX_DIST := 2.5
+const CARRY_DIST := 1.2  ## metres in front of camera
+const SPRING := 15.0     ## spring stiffness — higher = snappier
+const MAX_DIST := 2.5    ## auto-drop if player moves farther than this
+const MAX_SPEED := 8.0   ## cap velocity to prevent tunnelling through thin walls
 
 var _carrying := false
 var _player: Node3D = null
@@ -15,6 +16,10 @@ func is_grabbable() -> bool:
 
 func is_physics_prop() -> bool:
 	return true
+
+
+func is_being_carried() -> bool:
+	return _carrying
 
 
 func get_prompt() -> String:
@@ -42,11 +47,10 @@ func _physics_process(_delta: float) -> void:
 		return
 	var camera: Camera3D = _player.get_node_or_null("Camera3D")
 	if camera == null:
-		grab_end()
+		_carrying = false  ## signal player.gd to call grab_end() cleanly
 		return
 	if global_position.distance_to(_player.global_position) > MAX_DIST:
-		grab_end()
+		_carrying = false  ## signal player.gd to call grab_end() cleanly
 		return
 	var target := camera.global_position + (-camera.global_basis.z) * CARRY_DIST
-	linear_velocity = (target - global_position) * SPRING
-	angular_velocity *= 0.8
+	linear_velocity = ((target - global_position) * SPRING).limit_length(MAX_SPEED)
