@@ -6,3 +6,6 @@ aitunnel_key.txt
 
 # Yandex SpeechKit key + folder id — never commit this
 yandex_key.txt
+
+# ElevenLabs API key (+ optional voice id) — never commit this
+elevenlabs_key.txt

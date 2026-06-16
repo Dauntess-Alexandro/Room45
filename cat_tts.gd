@@ -1,22 +1,31 @@
 class_name CatTTS
 extends Node
-## Yandex SpeechKit text-to-speech for the cat — a native Russian female voice.
-## Returns an AudioStreamWAV (raw 16-bit PCM) the cat plays from a positional speaker.
+## ElevenLabs text-to-speech for the cat — a lively, natural female voice
+## (far less robotic than the old Yandex v1 voice). Returns an AudioStreamMP3
+## the cat plays from a positional speaker.
 ##
-## Credentials live in res://yandex_key.txt (gitignored), two lines:
-##   line 1: API key (Api-Key ...)
-##   line 2: folder id (b1g...)
+## Credentials live in res://elevenlabs_key.txt (gitignored):
+##   line 1: API key (starts with "sk_...")
+##   line 2: voice id (optional) — paste one from your ElevenLabs "Voice Library"
+##           to change Маня's voice WITHOUT touching code. For a native Russian
+##           accent, add a Russian voice to your account and put its id here.
+##           If line 2 is empty, DEFAULT_VOICE is used.
 
-signal speech_ready(stream: AudioStreamWAV)
+signal speech_ready(stream: AudioStream)
 signal failed(message: String)
 
-const URL := "https://tts.api.cloud.yandex.net/speech/v1/tts:synthesize"
-const VOICE := "alena"        # female; alternatives: jane, omazh (sassier with emotion=evil)
-const EMOTION := "good"       # alena: neutral|good ; jane/omazh also support evil
-const SPEED := "1.0"
-const SAMPLE_RATE := 48000
-const REQUEST_TIMEOUT := 20.0
-const KEY_FILE := "res://yandex_key.txt"
+const BASE_URL := "https://api.elevenlabs.io/v1/text-to-speech/"
+const DEFAULT_VOICE := "FGY2WhTYpPnrIDTdsKH5"  # "Laura" — premade female, sassy/quirky; swap via line 2
+const MODEL := "eleven_multilingual_v2"        # natural multilingual voice, handles Russian
+const OUTPUT_FORMAT := "mp3_44100_128"         # MP3 works on the free tier
+const REQUEST_TIMEOUT := 25.0
+const KEY_FILE := "res://elevenlabs_key.txt"
+
+# Voice character — tuned for a sassy, expressive cat rather than a flat reader.
+const STABILITY := 0.4          # lower = more emotion/variation
+const SIMILARITY := 0.8
+const STYLE := 0.45             # exaggerate the voice's own style a bit
+const SPEAKER_BOOST := true
 
 var _http: HTTPRequest
 var _busy := false
@@ -35,16 +44,25 @@ func synthesize(text: String) -> void:
 		return
 	var creds := _resolve_creds()
 	if creds.is_empty():
-		failed.emit("нет ключа yandex")
+		failed.emit("нет ключа elevenlabs")
 		return
-	var body := "text=%s&lang=ru-RU&voice=%s&emotion=%s&speed=%s&format=lpcm&sampleRateHertz=%d&folderId=%s" % [
-		text.uri_encode(), VOICE, EMOTION, SPEED, SAMPLE_RATE, String(creds["folder"]).uri_encode()
-	]
+	var url := BASE_URL + String(creds["voice"]) + "?output_format=" + OUTPUT_FORMAT
+	var payload := {
+		"text": text,
+		"model_id": MODEL,
+		"voice_settings": {
+			"stability": STABILITY,
+			"similarity_boost": SIMILARITY,
+			"style": STYLE,
+			"use_speaker_boost": SPEAKER_BOOST,
+		},
+	}
 	var headers := PackedStringArray([
-		"Content-Type: application/x-www-form-urlencoded",
-		"Authorization: Api-Key " + String(creds["key"]),
+		"Content-Type: application/json",
+		"Accept: audio/mpeg",
+		"xi-api-key: " + String(creds["key"]),
 	])
-	var err := _http.request(URL, headers, HTTPClient.METHOD_POST, body)
+	var err := _http.request(url, headers, HTTPClient.METHOD_POST, JSON.stringify(payload))
 	if err != OK:
 		failed.emit("не дозвониться")
 		return
@@ -55,23 +73,25 @@ func _on_completed(result: int, code: int, _h: PackedStringArray, body: PackedBy
 	if result != HTTPRequest.RESULT_SUCCESS or code != 200 or body.is_empty():
 		failed.emit("голос не пришёл (%d)" % code)
 		return
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = SAMPLE_RATE
-	stream.stereo = false
+	var stream := AudioStreamMP3.new()
 	stream.data = body
 	speech_ready.emit(stream)
 
-## Reads API key (line 1) and folder id (line 2) from yandex_key.txt.
+## Reads API key (line 1) and optional voice id (line 2) from elevenlabs_key.txt.
+## Env ELEVENLABS_API_KEY overrides the key if set.
 func _resolve_creds() -> Dictionary:
-	if not FileAccess.file_exists(KEY_FILE):
+	var key := OS.get_environment("ELEVENLABS_API_KEY").strip_edges()
+	var voice := DEFAULT_VOICE
+	if FileAccess.file_exists(KEY_FILE):
+		var f := FileAccess.open(KEY_FILE, FileAccess.READ)
+		if f != null:
+			var line1 := f.get_line().strip_edges()
+			var line2 := f.get_line().strip_edges()
+			f.close()
+			if key.is_empty():
+				key = line1
+			if not line2.is_empty() and not line2.begins_with("PASTE"):
+				voice = line2
+	if key.is_empty() or key.begins_with("PASTE"):
 		return {}
-	var f := FileAccess.open(KEY_FILE, FileAccess.READ)
-	if f == null:
-		return {}
-	var key := f.get_line().strip_edges()
-	var folder := f.get_line().strip_edges()
-	f.close()
-	if key.is_empty() or folder.is_empty() or key.begins_with("PASTE"):
-		return {}
-	return {"key": key, "folder": folder}
+	return {"key": key, "voice": voice}

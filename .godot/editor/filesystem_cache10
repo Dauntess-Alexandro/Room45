@@ -1,5 +1,5 @@
 63f7b34db8d8cdea90c76aacccf841ec
-::res://::1781537341
+::res://::1781591839
 .mcp.json::JSON::-1::1780734551::0::1::::<><><>0<>0<><>::
 3de03860-72ae-49ff-b72c-cfab3d34259e.jpg::CompressedTexture2D::8655521685557875540::1780241901::1780243382::1::::<><><>0<>0<>a6b73d5b22049b86c3711dbcc0f5981b<>res://.godot/imported/3de03860-72ae-49ff-b72c-cfab3d34259e.jpg-2d54a07e70934bd35678824ec2a98675.s3tc.ctex::
 518e0eef-751e-4476-8534-a124c8098d56.jpg::CompressedTexture2D::6711874205978137058::1780241905::1780243382::1::::<><><>0<>0<>cae05d8aa334445d13b5d73e1d48df5f<>res://.godot/imported/518e0eef-751e-4476-8534-a124c8098d56.jpg-3acee061027b216c01216663efab65c1.s3tc.ctex::
@@ -7,12 +7,12 @@ aitunnel_key.txt::TextFile::-1::1781523172::0::1::::<><><>0<>0<><>::
 ATTRIBUTION.md::TextFile::-1::1781182877::0::1::::<><><>0<>0<><>::
 bathroom_tile_color_3d_scan.glb::PackedScene::2981296245436423601::1781099984::1781248332::1::::<><><>0<>0<>e8adec8c9452385412f079f02661ac45<>res://.godot/imported/bathroom_tile_color_3d_scan.glb-379c104051608aba2198eb5d06b979fc.scn::uid://bolc53yfmlp5q::::res://bathroom_tile_color_3d_scan_0.jpg
 bathroom_tile_color_3d_scan_0.jpg::CompressedTexture2D::3391949165695665664::1781248331::1781248332::1::::<><><>0<>0<>f7abec9225fa886c42d44f90739db60b<>res://.godot/imported/bathroom_tile_color_3d_scan_0.jpg-df8c15a8dcb6a198d19da649554a0176.s3tc.ctex::
-cat.gd::GDScript::6616170456953694674::1781531439::0::1::::<>Node3D<><>0<>0<><>::
+cat.gd::GDScript::6616170456953694674::1781590862::0::1::::<>Node3D<><>0<>0<><>::
 cat_api.gd::GDScript::3074107852858369704::1781521955::0::1::::CatApi<>RefCounted<><>0<>0<><>::
 cat_chat.gd::GDScript::8116852828918029461::1781528928::0::1::::CatChat<>Node<><>0<>0<><>::
 cat_stt.gd::GDScript::3579895238073866555::1781522075::0::1::::CatSTT<>Node<><>0<>0<><>::
 cat_subtitle.gd::GDScript::491097127278829564::1781521975::0::1::::<>CanvasLayer<><>0<>0<><>::
-cat_tts.gd::GDScript::8618184018428359467::1781524054::0::1::::CatTTS<>Node<><>0<>0<><>::
+cat_tts.gd::GDScript::8618184018428359467::1781591397::0::1::::CatTTS<>Node<><>0<>0<><>::
 cat_voice_settings.gd::GDScript::4998738184145136539::1781529158::0::1::::<>Node<><>0<>0<><>::
 chandelier_glow.gd::GDScript::8795950108642674139::1780926288::0::1::::<>Node3D<><>0<>0<><>::
 CLAUDE.md::TextFile::-1::1780735914::0::1::::<><><>0<>0<><>::
@@ -27,6 +27,7 @@ decal_petard.png::CompressedTexture2D::3615849766696695140::1780473711::17804745
 decal_worldmap.png::CompressedTexture2D::2189820224379363494::1780245985::1780322646::1::::<><><>0<>0<>b35d2f2c376cb0d6f2ea252814e6ac7f<>res://.godot/imported/decal_worldmap.png-ea7326783b22a60eaf4526ffd75b909b.s3tc.ctex::
 desktop_os.gd::GDScript::7711372981265859571::1781522559::0::1::::DesktopOS<>Control<><>0<>0<><>::
 display_settings.gd::GDScript::6798057573307955919::1781518184::0::1::::<>Node<><>0<>0<><>::
+elevenlabs_key.txt::TextFile::-1::1781591315::0::1::::<><><>0<>0<><>::
 explorer_app.gd::GDScript::2866043202463056232::1781518184::0::1::::ExplorerApp<>Control<><>0<>0<><>::
 file_store.gd::GDScript::7627140464815703116::1781518184::0::1::::FileStore<>Node<><>0<>0<><>::
 furniture.gd::GDScript::6271060242715296044::1780582185::0::1::::<>Node3D<><>0<>1<><>::
@@ -34,19 +35,19 @@ game_clock.gd::GDScript::3423242947473243506::1780565778::0::1::::<>Node<><>0<>0
 glb_part.gd::GDScript::3243828705999724741::1780930600::0::1::::<>Node3D<><>0<>1<><>::
 groq_key.txt::TextFile::-1::1780494519::0::1::::<><><>0<>0<><>::
 icq_app.gd::GDScript::2674364966581414988::1781518184::0::1::::IcqApp<>Control<><>0<>0<><>::
-interactable.gd::GDScript::7780189254064628060::1780745239::0::1::::Interactable<>StaticBody3D<><>0<>0<><>::
+interactable.gd::GDScript::7780189254064628060::1781540787::0::1::::Interactable<>StaticBody3D<><>0<>0<><>::
 living_room_part.gd::GDScript::642778580741935163::1780921499::0::1::::<>Node3D<><>0<>1<><>::
-main.tscn::PackedScene::3535743657241478582::1781537328::0::1::::<><><>0<>0<><>::res://player.tscn<>uid://di31ty3xiqiki::::res://interactable.gd<>uid://cvl0pfs7xddma::::res://furniture.gd<>uid://dmck57bcsplil::::res://clock_tick.gd<>uid://d0rktnmgc6n2e::::res://computer_terminal.gd<>uid://v5bycag7a5hf::::res://tex_wallpaper.jpg<>uid://b71xke4l30w7g::::res://tex_wallpaper_green_patchwork.png<>uid://qyq67o3xtig2::::res://tex_floor.jpg<>uid://b1kby3daobgjg::::res://tex_ceiling.jpg<>uid://1vl85axgj05h::::res://tex_rug.jpg<>uid://dy8jditfmschc::::res://tex_bathroom_tile_broken_white.jpg<>uid://bqatecgnftwxh::::res://models/retro_computer.glb<>uid://b8inbulljamjy::::res://models/computer_old_desk.glb<>uid://voa8q1tw2vsm::::res://retro_vhs.gdshader<>res://pause_menu.tscn<>uid://dke22eci2mny1::::res://models/sofa.glb<>uid://hjbf06i2oekg::::res://models/balcony_door.glb<>uid://b6cfm12utqsay::::res://tex_tulle.jpg<>uid://d0mdkx5sdkrle::::res://models/radiator.glb<>uid://de2mexy6ey4j::::res://models/chandelier.glb<>uid://cgu2bhwo0pcdn::::res://models/curtains.glb<>res://models/window_blinds_single.tscn<>uid://6g1awfatymcc::::res://decal_worldmap.png<>uid://8vyqn67xrp1h::::res://sound/clock.mp3<>uid://dyqs67l4rms57::::res://models/pillow.glb<>uid://cbwym752r8bt5::::res://models/korobka_dlya_petard_tex.glb<>uid://eckiqlw27blm::::res://models/wardrobe.glb<>uid://8dbm1cjrjfml::::res://_raw/calendar.png<>uid://c4r45hv6xrgwa::::res://models/portrait.glb<>uid://dioxtesxha0aw::::res://models/wooden_shelf.glb<>uid://dsq13mmg2fn13::::res://models/clock.glb<>uid://bac255qhcv5c2::::res://clock_hands.gd<>uid://y0an2o2bglv2::::res://sun_controller.gd<>uid://jfmp7r51wta6::::res://living_room_part.gd<>uid://bk5v1xr3b5yq5::::res://models/carpet.glb<>uid://r0bohlxpgd03::::res://models/Osgona chandelier.glb<>uid://c18wwdpmx3r0y::::res://models/zal_plant.glb<>uid://csfvw54aowor4::::res://models/light_switch_split.glb<>uid://bmuoo6phmsaj5::::res://sound/switch_click.wav<>uid://b281l7ohjim4w::::res://sound/switch/click_1.wav<>uid://droxqsmggjxlv::::res://sound/switch/click_2.wav<>uid://dc343jtibmmd1::::res://sound/switch/click_3.wav<>uid://clipx4r0imv4g::::res://sound/switch/click_4.wav<>uid://jxaeunhxkuxu::::res://sound/switch/click_5.wav<>uid://djdd43qvbx6h6::::res://sound/switch/click_6.wav<>uid://bn8qol1r61ra7::::res://sound/switch/click_7.wav<>uid://bgqocpgof3uo0::::res://sound/switch/click_8.wav<>uid://c3a8hgy1hrcjb::::res://models/door_frame_between_rooms.glb<>res://models/simple_wood_door.tscn<>uid://8q1cd242ux0r::::res://sky.gdshader<>uid://dxk3apihr3l4f::::res://chandelier_glow.gd<>uid://plkx46dl6yka::::res://models/soviet_old_wardrobe.glb<>uid://dohecltcoa6sl::::res://models/soviet_old_bedside.glb<>uid://r3w1m0r5al6::::res://models/wall_lamp.glb<>uid://llanb5w67mgk::::res://models/old_wood_door_free.glb<>uid://bmhlnc5qjuh8x::::res://glb_part.gd<>uid://b366w53d7ugrk::::res://physics_door.gd<>uid://d3k5kob4xnbgg::::res://sound/woodendoor.mp3<>uid://cx81pups0obm4::::res://models/old_ussr_bath.glb<>uid://cabnjm2xn0c2g::::res://models/washing_machine.glb<>uid://biqfrpyee6yer::::res://bathroom_tile_color_3d_scan.glb<>uid://cc563teoq4myu::::res://models/baseboard.glb<>uid://c1i6mjcstom3k::::res://cat.gd<>uid://dt6cawnkgxt26::::res://models/cat_anim.glb<>res://navmesh_baker.gd
+main.tscn::PackedScene::3535743657241478582::1781540701::0::1::::<><><>0<>0<><>::res://player.tscn<>uid://di31ty3xiqiki::::res://interactable.gd<>uid://cvl0pfs7xddma::::res://furniture.gd<>uid://dmck57bcsplil::::res://clock_tick.gd<>uid://d0rktnmgc6n2e::::res://computer_terminal.gd<>uid://v5bycag7a5hf::::res://tex_wallpaper.jpg<>uid://b71xke4l30w7g::::res://tex_wallpaper_green_patchwork.png<>uid://qyq67o3xtig2::::res://tex_floor.jpg<>uid://b1kby3daobgjg::::res://tex_ceiling.jpg<>uid://1vl85axgj05h::::res://tex_rug.jpg<>uid://dy8jditfmschc::::res://tex_bathroom_tile_broken_white.jpg<>uid://bqatecgnftwxh::::res://models/retro_computer.glb<>uid://b8inbulljamjy::::res://models/computer_old_desk.glb<>uid://voa8q1tw2vsm::::res://retro_vhs.gdshader<>res://pause_menu.tscn<>uid://dke22eci2mny1::::res://models/sofa.glb<>uid://hjbf06i2oekg::::res://models/balcony_door.glb<>uid://b6cfm12utqsay::::res://tex_tulle.jpg<>uid://d0mdkx5sdkrle::::res://models/radiator.glb<>uid://de2mexy6ey4j::::res://models/chandelier.glb<>uid://cgu2bhwo0pcdn::::res://models/curtains.glb<>res://models/window_blinds_single.tscn<>uid://6g1awfatymcc::::res://decal_worldmap.png<>uid://8vyqn67xrp1h::::res://sound/clock.mp3<>uid://dyqs67l4rms57::::res://models/pillow.glb<>uid://cbwym752r8bt5::::res://models/korobka_dlya_petard_tex.glb<>res://models/corsair1_tex.glb<>uid://blb1kdsikfqid::::res://models/basic_lighter.glb<>uid://eckiqlw27blm::::res://models/wardrobe.glb<>uid://8dbm1cjrjfml::::res://_raw/calendar.png<>uid://c4r45hv6xrgwa::::res://models/portrait.glb<>uid://dioxtesxha0aw::::res://models/wooden_shelf.glb<>uid://dsq13mmg2fn13::::res://models/clock.glb<>uid://bac255qhcv5c2::::res://clock_hands.gd<>uid://y0an2o2bglv2::::res://sun_controller.gd<>uid://jfmp7r51wta6::::res://living_room_part.gd<>uid://bk5v1xr3b5yq5::::res://models/carpet.glb<>uid://r0bohlxpgd03::::res://models/Osgona chandelier.glb<>uid://c18wwdpmx3r0y::::res://models/zal_plant.glb<>uid://csfvw54aowor4::::res://models/light_switch_split.glb<>uid://bmuoo6phmsaj5::::res://sound/switch_click.wav<>uid://b281l7ohjim4w::::res://sound/switch/click_1.wav<>uid://droxqsmggjxlv::::res://sound/switch/click_2.wav<>uid://dc343jtibmmd1::::res://sound/switch/click_3.wav<>uid://clipx4r0imv4g::::res://sound/switch/click_4.wav<>uid://jxaeunhxkuxu::::res://sound/switch/click_5.wav<>uid://djdd43qvbx6h6::::res://sound/switch/click_6.wav<>uid://bn8qol1r61ra7::::res://sound/switch/click_7.wav<>uid://bgqocpgof3uo0::::res://sound/switch/click_8.wav<>uid://c3a8hgy1hrcjb::::res://models/door_frame_between_rooms.glb<>res://models/simple_wood_door.tscn<>uid://8q1cd242ux0r::::res://sky.gdshader<>uid://dxk3apihr3l4f::::res://chandelier_glow.gd<>uid://plkx46dl6yka::::res://models/soviet_old_wardrobe.glb<>uid://dohecltcoa6sl::::res://models/soviet_old_bedside.glb<>uid://r3w1m0r5al6::::res://models/wall_lamp.glb<>uid://llanb5w67mgk::::res://models/old_wood_door_free.glb<>uid://bmhlnc5qjuh8x::::res://glb_part.gd<>uid://b366w53d7ugrk::::res://physics_door.gd<>uid://d3k5kob4xnbgg::::res://sound/woodendoor.mp3<>uid://cx81pups0obm4::::res://models/old_ussr_bath.glb<>uid://cabnjm2xn0c2g::::res://models/washing_machine.glb<>uid://biqfrpyee6yer::::res://bathroom_tile_color_3d_scan.glb<>uid://cc563teoq4myu::::res://models/baseboard.glb<>uid://c1i6mjcstom3k::::res://cat.gd<>uid://dt6cawnkgxt26::::res://models/cat_anim.glb<>res://navmesh_baker.gd
 navmesh_baker.gd::GDScript::2779148397548635076::1781522127::0::1::::<>NavigationRegion3D<><>0<>0<><>::
 notepad_app.gd::GDScript::7515117917330480356::1781518187::0::1::::NotepadApp<>Control<><>0<>0<><>::
 pause_menu.gd::GDScript::3254104078865032885::1780247896::0::1::::<>Control<><>0<>0<><>::
 pause_menu.tscn::PackedScene::-1::1780247901::0::1::::<><><>0<>0<><>::res://pause_menu.gd
 physics_door.gd::GDScript::4417627149310419556::1780834531::0::1::::PhysicsDoor<>RigidBody3D<><>0<>0<><>::
-player.gd::GDScript::4611821924098680629::1781526311::0::1::::<>CharacterBody3D<><>0<>0<><>::
-player.tscn::PackedScene::-1::1780242757::0::1::::<><><>0<>0<><>::res://player.gd
+player.gd::GDScript::4611821924098680629::1781540795::0::1::::<>CharacterBody3D<><>0<>0<><>::
+player.tscn::PackedScene::-1::1781540776::0::1::::<><><>0<>0<><>::res://player.gd
 recycle_bin_app.gd::GDScript::6573000715962366674::1781518187::0::1::::RecycleBinApp<>Control<><>0<>0<><>::
 retro_vhs.gdshader::Shader::1502926817586654172::1781288304::0::1::::<><><>0<>0<><>::
-rostik_chat.gd::GDScript::3820288173201427631::1781535917::0::1::::RostikChat<>Node<><>0<>0<><>::
+rostik_chat.gd::GDScript::3820288173201427631::1781590502::0::1::::RostikChat<>Node<><>0<>0<><>::
 shindows_boot_bar.gd::GDScript::5485819351306974183::1781518187::0::1::::ShindowsBootBar<>Control<><>0<>0<><>::
 shindows_boot_logo.gd::GDScript::4109614332975027556::1781518187::0::1::::ShindowsBootLogo<>Control<><>0<>0<><>::
 shindows_login_background.gd::GDScript::4148474125560558459::1781518187::0::1::::ShindowsLoginBackground<>Control<><>0<>0<><>::
@@ -75,7 +76,7 @@ wallpaper.png::CompressedTexture2D::2576406872450321541::1781518187::1781537116:
 wallpaper_bliss.gd::GDScript::8392078122578878156::1781518187::0::1::::WallpaperBliss<>Control<><>0<>0<><>::
 window_frame.gd::GDScript::4876217803850057147::1781518187::0::1::::WindowFrame<>Panel<><>0<>0<><>::
 yandex_key.txt::TextFile::-1::1781525920::0::1::::<><><>0<>0<><>::
-::res://_raw/::1781537341
+::res://_raw/::1781537483
 _corsair1_render.png::CompressedTexture2D::414546091025479456::1781537296::1781537483::1::::<><><>0<>0<>511ad6fc5163d3bf8344ef5871e29bcf<>res://.godot/imported/_corsair1_render.png-c46f2326c374afafcbd752e7fa13e17b.ctex::
 _panels_preview.png::CompressedTexture2D::513997497844590006::1780474710::1780478546::1::::<><><>0<>0<>d52f7e7f5ae37209728edb1312f27326<>res://.godot/imported/_panels_preview.png-2644890a0860cc99d92f67a8857f41f5.ctex::
 _petard_render.png::CompressedTexture2D::4472359279721504501::1780482508::1780482565::1::::<><><>0<>0<>ee1caa5ff98dff573923c47e9cd13e38<>res://.godot/imported/_petard_render.png-3b70d39d75d50faac2f437c950b306f3.ctex::
@@ -149,7 +150,7 @@ xp_ibeam.png::CompressedTexture2D::6287846905290107626::1781518184::1781537118::
 ::res://fonts/::1780502473
 Perfect DOS VGA 437 Win.ttf::FontFile::9134866634586662516::1219211536::1780502473::1::::<><><>0<>0<>8bf880a8aa5b0e20cb8bd9422ca6f9a7<>res://.godot/imported/Perfect DOS VGA 437 Win.ttf-7268c4643f3da693774fc83a22e45238.fontdata::
 Perfect DOS VGA 437.ttf::FontFile::2015817763694475964::1219211542::1780502473::1::::<><><>0<>0<>063a783ffa1b464389d01c98c3032102<>res://.godot/imported/Perfect DOS VGA 437.ttf-267260a59f9c82d60761dc0cc8cbb5e4.fontdata::
-::res://models/::1781537479
+::res://models/::1781537485
 _zztest_0.jpg::CompressedTexture2D::6325978161236453387::1781518186::1781537114::1::::<><><>0<>0<>d17887c8ced4f93fce0d55d31855226b<>res://.godot/imported/_zztest_0.jpg-5bd04c6095414c9aa50ff86ef978333f.ctex::
 balcony_door.glb::PackedScene::509972312587865802::1781518186::1781288926::1::::<><><>0<>0<>9c64d3162fbbb3357ec930f3bf2e4d44<>res://.godot/imported/balcony_door.glb-6d329c8a354407c4d2809613ca52aec5.scn::uid://dpedqieqql3na::::res://models/balcony_door_Image_0.png<>uid://c16n2sewj7p24::::res://models/balcony_door_Image_1.png
 balcony_door_0.png::CompressedTexture2D::9001259752021885281::1780412113::1781288847::1::::<><><>0<>0<>99e342895f8f40e23b0965cc0cc697d1<>res://.godot/imported/balcony_door_0.png-4b2df2fff6ffdaddee7ddf2642421432.s3tc.ctex::
@@ -158,6 +159,12 @@ balcony_door_Image_0.png::CompressedTexture2D::8220563367461637890::1781518186::
 balcony_door_Image_1.png::CompressedTexture2D::6662585502304695999::1781518186::1781537113::1::::<><><>0<>0<>c1f0aaea519b66f867c41c72143f1334<>res://.godot/imported/balcony_door_Image_1.png-9b22fa27ba22b7230a3c777f952aebd8.s3tc.ctex::
 baseboard.glb::PackedScene::4977083621070659868::1781288375::1781253270::1::::<><><>0<>0<>9479a03fb6ddd6772d935a0729586639<>res://.godot/imported/baseboard.glb-db441cc50214a0d9cf0299aecb306b40.scn::
 basic_lighter.glb::PackedScene::3162159026970086043::1781537470::1781537484::1::::<><><>0<>0<>1d3ae235d6f1c829d47bcf60a3358a1a<>res://.godot/imported/basic_lighter.glb-79820487afca423cd6ed74f02ed45f1d.scn::uid://7kbhef5r2rf1::::res://models/basic_lighter_1.png<>uid://c68n30ygisejq::::res://models/basic_lighter_4.png
+basic_lighter_0.jpg::CompressedTexture2D::619703087335516296::1781537483::1781537485::1::::<><><>0<>0<>98c18cdd58cd38e95d679b33d280814c<>res://.godot/imported/basic_lighter_0.jpg-3e81fd78ac546c8b52bd02de35f6174d.s3tc.ctex::
+basic_lighter_1.png::CompressedTexture2D::2266760210712018928::1781537483::1781537485::1::::<><><>0<>0<>fecce15fb62356cfa0c940327d6ed272<>res://.godot/imported/basic_lighter_1.png-9d0f023637f997ee17fc2f96eb6e3795.s3tc.ctex::
+basic_lighter_2.jpg::CompressedTexture2D::2337742145281331843::1781537483::1781537485::1::::<><><>0<>0<>f32a8af529dce37a9badf8cc39726f8f<>res://.godot/imported/basic_lighter_2.jpg-fc6179dff80cb3e90371f6890b808055.s3tc.ctex::
+basic_lighter_3.jpg::CompressedTexture2D::5099965169688268620::1781537484::1781537485::1::::<><><>0<>0<>35acda2b00db1d7a73008c8be89c02b2<>res://.godot/imported/basic_lighter_3.jpg-310299825b54891e7aa63bf46bbda776.s3tc.ctex::
+basic_lighter_4.png::CompressedTexture2D::7017660659627554978::1781537484::1781537485::1::::<><><>0<>0<>e6036990c1a786cb4729e2bd51dd63a2<>res://.godot/imported/basic_lighter_4.png-4832ef5f86adbfa963de34350b995bdf.s3tc.ctex::
+basic_lighter_5.jpg::CompressedTexture2D::2844482002334885838::1781537484::1781537485::1::::<><><>0<>0<>fffeb2523a51e92d91747a493e467e56<>res://.godot/imported/basic_lighter_5.jpg-81b2808c04f9fbf8d8e9210ebef50448.s3tc.ctex::
 blanket.glb::PackedScene::6709134336357869070::1781518186::1781288926::1::::<><><>0<>0<>cca19e76dcff124143cd371a4bb56dbd<>res://.godot/imported/blanket.glb-9e3310f88a8735b52c10bf371ff11429.scn::
 carpet.glb::PackedScene::3151563175758305246::1781518186::1781288926::1::::<><><>0<>0<>ab9ce50ca2cf9379092e77811f250b52<>res://.godot/imported/carpet.glb-e1219e36a287247d7f2130942fad158c.scn::uid://dkkr3ct35afsl::::res://models/carpet_Image_0.png<>uid://87nr5482we6m::::res://models/carpet_Image_1.png
 carpet_0.png::CompressedTexture2D::5259846496579834291::1780647959::1781288847::1::::<><><>0<>0<>61cc9ec6e742a8c238767f6fb148bd70<>res://.godot/imported/carpet_0.png-34e7d365028dd5789ff1970dfa408b05.s3tc.ctex::
@@ -359,12 +366,6 @@ radiator_Image_0.png::CompressedTexture2D::1762040689064110137::1781518187::1781
 radiator_Image_1.png::CompressedTexture2D::2797077556237607055::1781518187::1781537116::1::::<><><>0<>0<>d84bae03851d93a8a978dcd037bc837d<>res://.godot/imported/radiator_Image_1.png-567d7cdb59a1b1e00478675bb87f4af9.s3tc.ctex::
 radiator_Image_2.png::CompressedTexture2D::3112246260670682210::1781518187::1781537116::1::::<><><>0<>0<>52ac8d671811a2d03c3bbafe55777a65<>res://.godot/imported/radiator_Image_2.png-8ed8689adb5e5a982e6790d622ecc537.s3tc.ctex::
 README.txt::TextFile::-1::1780489516::0::1::::<><><>0<>0<><>::
-basic_lighter_0.jpg::CompressedTexture2D::619703087335516296::1781537483::1781537485::1::::<><><>0<>0<>98c18cdd58cd38e95d679b33d280814c<>res://.godot/imported/basic_lighter_0.jpg-3e81fd78ac546c8b52bd02de35f6174d.s3tc.ctex::
-basic_lighter_1.png::CompressedTexture2D::2266760210712018928::1781537483::1781537485::1::::<><><>0<>0<>fecce15fb62356cfa0c940327d6ed272<>res://.godot/imported/basic_lighter_1.png-9d0f023637f997ee17fc2f96eb6e3795.s3tc.ctex::
-basic_lighter_2.jpg::CompressedTexture2D::2337742145281331843::1781537483::1781537485::1::::<><><>0<>0<>f32a8af529dce37a9badf8cc39726f8f<>res://.godot/imported/basic_lighter_2.jpg-fc6179dff80cb3e90371f6890b808055.s3tc.ctex::
-basic_lighter_3.jpg::CompressedTexture2D::5099965169688268620::1781537484::1781537485::1::::<><><>0<>0<>35acda2b00db1d7a73008c8be89c02b2<>res://.godot/imported/basic_lighter_3.jpg-310299825b54891e7aa63bf46bbda776.s3tc.ctex::
-basic_lighter_4.png::CompressedTexture2D::7017660659627554978::1781537484::1781537485::1::::<><><>0<>0<>e6036990c1a786cb4729e2bd51dd63a2<>res://.godot/imported/basic_lighter_4.png-4832ef5f86adbfa963de34350b995bdf.s3tc.ctex::
-basic_lighter_5.jpg::CompressedTexture2D::2844482002334885838::1781537484::1781537485::1::::<><><>0<>0<>fffeb2523a51e92d91747a493e467e56<>res://.godot/imported/basic_lighter_5.jpg-81b2808c04f9fbf8d8e9210ebef50448.s3tc.ctex::
 retro_computer.glb::PackedScene::3510603062853443573::1781518187::1781288910::1::::<><><>0<>0<>aeb893ad217066e3fc27745b801a5a63<>res://.godot/imported/retro_computer.glb-fac6878b622b270eb8f0f207b027b7aa.scn::uid://7vft0rm6sh54::::res://models/retro_computer_Image_0.png<>uid://um7edsqwxnut::::res://models/retro_computer_Image_1.png<>uid://3mhvpl037mtj::::res://models/retro_computer_Image_2.png<>uid://ktemygwqxeyw::::res://models/retro_computer_Image_3.png
 retro_computer_0.png::CompressedTexture2D::1886510472050593347::1780482566::1781288846::1::::<><><>0<>0<>9e3351118e8faeeea2ba05005ba7a172<>res://.godot/imported/retro_computer_0.png-77df59441d2d01cf8ff0161f9aa7037a.s3tc.ctex::
 retro_computer_1.png::CompressedTexture2D::7607974358025660568::1780482569::1781288847::1::::<><><>0<>0<>12328731ca8b280e9de4d05631d25e03<>res://.godot/imported/retro_computer_1.png-d34c7c8b34b52eaf824e047ae21585dc.s3tc.ctex::
@@ -711,7 +712,7 @@ error.wav::AudioStreamWAV::232137546116777487::1781518187::1781537123::1::::<><>
 notify.wav::AudioStreamWAV::341166812957586958::1781518187::1781537123::1::::<><><>0<>0<>34b044fc221822fc00a9eb076375dd60<>res://.godot/imported/notify.wav-0ce1935e58c99a18a87c640a65f7a23f.sample::
 open.wav::AudioStreamWAV::3023846669997459695::1781518187::1781537123::1::::<><><>0<>0<>98400d933f2e6b0800840ab313f33fe0<>res://.godot/imported/open.wav-156b6482a3acaee2e2ceb8c0e232381f.sample::
 uh_oh.wav::AudioStreamWAV::7219157444232930384::1781518187::1781537123::1::::<><><>0<>0<>8569f26ae821d3b7fa49df07e3cdc1a0<>res://.godot/imported/uh_oh.wav-b818c85ccc0f339896f2af6b5cf192a8.sample::
-::res://tools/::1781537285
+::res://tools/::1781537534
 check_shakal.gd::GDScript::674537515152336791::1781518187::0::1::::<>SceneTree<><>0<>0<><>::
 ::res://tools/__pycache__/::1780735778
 ::res://tools/_retro_views/::1780484693
