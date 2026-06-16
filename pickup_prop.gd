@@ -32,6 +32,8 @@ func grab_begin(player: Node3D) -> void:
 
 func grab_end() -> void:
 	_carrying = false
+	if _player != null:
+		remove_collision_exception_with(_player)
 	_player = null
 
 
