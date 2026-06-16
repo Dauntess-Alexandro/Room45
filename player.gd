@@ -37,6 +37,13 @@ extends CharacterBody3D
 @export var prompt_root_path: NodePath
 @export var prompt_label_path: NodePath
 
+@export_group("Interaction")
+## StaticBodies a small prop may sit *inside* (e.g. a shelf's solid collision box).
+## The interaction ray is told to ignore these, so props resting on/in them stay
+## grabbable. The bodies still block the player's movement and still occlude nothing
+## else — walls are untouched, so you still can't interact through walls.
+@export var interaction_passthrough_paths: Array[NodePath] = []
+
 # --- Node references ---------------------------------------------------------
 @onready var camera: Camera3D = $Camera3D
 @onready var interaction_ray: RayCast3D = $Camera3D/InteractionRay
@@ -53,6 +60,7 @@ var _current_target: Object = null
 var _grabbed_door: Node = null
 var _grab_button: int = 0
 var _held_item: Node3D = null
+var _grabbed_prop: Node = null
 
 
 func _ready() -> void:
@@ -60,6 +68,12 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	# Never let our own body block the interaction ray.
 	interaction_ray.add_exception(self)
+	# Let the ray reach props that sit inside furniture collision (e.g. a lighter
+	# resting on a shelf, where the shelf's solid box would otherwise block it).
+	for path in interaction_passthrough_paths:
+		var body := get_node_or_null(path)
+		if body is CollisionObject3D:
+			interaction_ray.add_exception(body)
 	_set_prompt_visible(false)
 	# Let other nodes (e.g. the cat) reliably find the player.
 	add_to_group("player")
@@ -136,6 +150,21 @@ func _update_crouch(delta: float) -> void:
 func _update_interaction() -> void:
 	# While operating a door (left mouse held), it swings itself. Keep going until
 	# the button is released, the door is gone, or we walk too far away.
+	if _grabbed_prop != null:
+		var still_valid := is_instance_valid(_grabbed_prop)
+		var holding := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		if not holding or not still_valid:
+			if still_valid:
+				_grabbed_prop.grab_end()
+			_grabbed_prop = null
+			_current_target = null
+			_set_prompt_visible(false)
+		else:
+			_current_target = _grabbed_prop
+			_refresh_prompt_text()
+			_set_prompt_visible(true)
+		return
+
 	if _grabbed_door != null:
 		var still_valid := is_instance_valid(_grabbed_door)
 		var holding := Input.is_mouse_button_pressed(_grab_button)
@@ -181,16 +210,21 @@ func _update_interaction() -> void:
 
 	# Grabbable door: hold LMB to open, RMB to close. Everything else: tap [E].
 	if _current_target.has_method("is_grabbable") and _current_target.is_grabbable():
-		# Only enter grab mode if the door can actually move that way (so RMB on a
-		# shut door / LMB on a fully open one simply does nothing).
-		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-			if _current_target.grab_begin(self, true):
-				_grab_button = MOUSE_BUTTON_LEFT
-				_grabbed_door = _current_target
-		elif Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-			if _current_target.grab_begin(self, false):
-				_grab_button = MOUSE_BUTTON_RIGHT
-				_grabbed_door = _current_target
+		if _current_target.has_method("is_physics_prop") and _current_target.is_physics_prop():
+			# Physics prop: hold LMB = carry, release = drop.
+			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _grabbed_prop == null:
+				_current_target.grab_begin(self)
+				_grabbed_prop = _current_target
+		else:
+			# Physics door: hold LMB to open, RMB to close.
+			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+				if _current_target.grab_begin(self, true):
+					_grab_button = MOUSE_BUTTON_LEFT
+					_grabbed_door = _current_target
+			elif Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+				if _current_target.grab_begin(self, false):
+					_grab_button = MOUSE_BUTTON_RIGHT
+					_grabbed_door = _current_target
 	elif Input.is_action_just_pressed("interact"):
 		_current_target.interact(self)
 		# Pickups free themselves; drop the stale reference and hide the prompt.
