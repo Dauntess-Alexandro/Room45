@@ -1484,6 +1484,7 @@ freeze = true
 mass = 0.1
 linear_damp = 0.5
 angular_damp = 2.0
+continuous_cd = true
 
 [node name="Model" parent="Furniture/BasicLighter" instance=ExtResource("34_lighter")]
 transform = Transform3D(0, 0, 0.04, 0, 0.04, 0, -0.04, 0, 0, 0, 0, 0)
