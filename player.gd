@@ -212,7 +212,7 @@ func _update_interaction() -> void:
 	if _current_target.has_method("is_grabbable") and _current_target.is_grabbable():
 		if _current_target.has_method("is_physics_prop") and _current_target.is_physics_prop():
 			# Physics prop: hold LMB = carry, release = drop.
-			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _grabbed_prop == null:
+			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and _grabbed_prop == null and _grabbed_door == null:
 				_current_target.grab_begin(self)
 				_grabbed_prop = _current_target
 		else:
