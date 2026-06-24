@@ -68,6 +68,7 @@
 [ext_resource type="PackedScene" uid="uid://dt6cawnkgxt26" path="res://models/cat_anim.glb" id="60_catglb"]
 [ext_resource type="Script" uid="uid://bfuifyj1uvdro" path="res://navmesh_baker.gd" id="61_navbaker"]
 [ext_resource type="Script" uid="uid://cwqrc63hy782p" path="res://pickup_prop.gd" id="62_pickup_prop"]
+[ext_resource type="Script" path="res://inventory.gd" id="63_inventory"]
 
 [sub_resource type="NavigationMesh" id="CatNavMesh"]
 geometry_parsed_geometry_type = 0
@@ -1277,6 +1278,9 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.037701845, -0.04842785, -
 prompt_root_path = NodePath("../UI/InteractionPrompt")
 prompt_label_path = NodePath("../UI/InteractionPrompt/PromptLabel")
 interaction_passthrough_paths = Array[NodePath]([NodePath("../Furniture/ShelfBody")])
+
+[node name="Inventory" type="Node" parent="Player"]
+script = ExtResource("63_inventory")
 
 [node name="Furniture" type="Node3D" parent="." unique_id=681028393]
 script = ExtResource("3_furn")
