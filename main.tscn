@@ -26,8 +26,6 @@
 [ext_resource type="AudioStream" uid="uid://8vyqn67xrp1h" path="res://sound/clock.mp3" id="17_clock"]
 [ext_resource type="PackedScene" uid="uid://dyqs67l4rms57" path="res://models/pillow.glb" id="18_0rl1p"]
 [ext_resource type="PackedScene" uid="uid://cbwym752r8bt5" path="res://models/korobka_dlya_petard_tex.glb" id="21_lswn8"]
-[ext_resource type="PackedScene" path="res://models/corsair1_tex.glb" id="33_corsair1"]
-[ext_resource type="PackedScene" uid="uid://blb1kdsikfqid" path="res://models/basic_lighter.glb" id="34_lighter"]
 [ext_resource type="PackedScene" uid="uid://eckiqlw27blm" path="res://models/wardrobe.glb" id="24_xuqvo"]
 [ext_resource type="Texture2D" uid="uid://8dbm1cjrjfml" path="res://_raw/calendar.png" id="25_calendar"]
 [ext_resource type="PackedScene" uid="uid://c4r45hv6xrgwa" path="res://models/portrait.glb" id="26_portrait"]
@@ -37,7 +35,9 @@
 [ext_resource type="Script" uid="uid://y0an2o2bglv2" path="res://sun_controller.gd" id="30_sun"]
 [ext_resource type="Script" uid="uid://jfmp7r51wta6" path="res://living_room_part.gd" id="31_living_part"]
 [ext_resource type="PackedScene" uid="uid://bk5v1xr3b5yq5" path="res://models/carpet.glb" id="32_carpet"]
+[ext_resource type="PackedScene" uid="uid://cd0uohq6b6ndk" path="res://models/corsair1_tex.glb" id="33_corsair1"]
 [ext_resource type="PackedScene" uid="uid://r0bohlxpgd03" path="res://models/Osgona chandelier.glb" id="33_osgona"]
+[ext_resource type="PackedScene" uid="uid://blb1kdsikfqid" path="res://models/basic_lighter.glb" id="34_lighter"]
 [ext_resource type="PackedScene" uid="uid://c18wwdpmx3r0y" path="res://models/zal_plant.glb" id="34_zalplant"]
 [ext_resource type="PackedScene" uid="uid://csfvw54aowor4" path="res://models/light_switch_split.glb" id="35_lightswitch"]
 [ext_resource type="AudioStream" uid="uid://bmuoo6phmsaj5" path="res://sound/switch_click.wav" id="36_click"]
@@ -66,8 +66,16 @@
 [ext_resource type="PackedScene" uid="uid://cc563teoq4myu" path="res://models/baseboard.glb" id="53_baseboard"]
 [ext_resource type="Script" uid="uid://c1i6mjcstom3k" path="res://cat.gd" id="60_catgd"]
 [ext_resource type="PackedScene" uid="uid://dt6cawnkgxt26" path="res://models/cat_anim.glb" id="60_catglb"]
-[ext_resource type="Script" path="res://navmesh_baker.gd" id="61_navbaker"]
-[ext_resource type="Script" path="res://pickup_prop.gd" id="62_pickup_prop"]
+[ext_resource type="Script" uid="uid://bfuifyj1uvdro" path="res://navmesh_baker.gd" id="61_navbaker"]
+[ext_resource type="Script" uid="uid://cwqrc63hy782p" path="res://pickup_prop.gd" id="62_pickup_prop"]
+
+[sub_resource type="NavigationMesh" id="CatNavMesh"]
+geometry_parsed_geometry_type = 0
+cell_size = 0.08
+cell_height = 0.08
+agent_height = 0.3
+agent_radius = 0.1
+agent_max_climb = 0.5
 
 [sub_resource type="ShaderMaterial" id="SkyMat"]
 shader = ExtResource("40_sky")
@@ -258,9 +266,6 @@ size = Vector3(0.85, 0.012, 2.6)
 [sub_resource type="BoxShape3D" id="BoxShape3D_0rl1p"]
 size = Vector3(0.84, 0.74, 1.34)
 
-[sub_resource type="BoxShape3D" id="LighterPickupShape"]
-size = Vector3(0.11, 0.04, 0.06)
-
 [sub_resource type="StandardMaterial3D" id="ScreenMat"]
 render_priority = 10
 cull_mode = 2
@@ -358,11 +363,14 @@ texture_filter = 1
 [sub_resource type="QuadMesh" id="CalendarFaceMesh"]
 size = Vector2(0.56, 0.75)
 
+[sub_resource type="BoxShape3D" id="LighterPickupShape"]
+size = Vector3(0.11, 0.04, 0.06)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_qsp4k"]
 size = Vector3(0.632502, 1.570843, 1.072863)
 
 [sub_resource type="BoxShape3D" id="SofaShape"]
-size = Vector3(1.07, 0.30947265, 2.42)
+size = Vector3(1.2210352, 0.39497072, 2.42)
 
 [sub_resource type="StandardMaterial3D" id="SwitchMat"]
 albedo_color = Color(0.05, 0.05, 0.06, 1)
@@ -388,16 +396,6 @@ shader_parameter/scanline_strength = 0.06
 shader_parameter/noise_strength = 0.015
 shader_parameter/color_levels = 64.0
 shader_parameter/retro_mix = 0.55
-
-[sub_resource type="NavigationMesh" id="CatNavMesh"]
-geometry_parsed_geometry_type = 0
-geometry_source_geometry_mode = 0
-cell_size = 0.08
-cell_height = 0.08
-agent_radius = 0.1
-agent_height = 0.3
-agent_max_climb = 0.5
-agent_max_slope = 45.0
 
 [node name="Main" type="Node3D" unique_id=554002448]
 
@@ -1278,7 +1276,7 @@ omni_attenuation = 0.45
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.037701845, -0.04842785, -1.3283021)
 prompt_root_path = NodePath("../UI/InteractionPrompt")
 prompt_label_path = NodePath("../UI/InteractionPrompt/PromptLabel")
-interaction_passthrough_paths = [NodePath("../Furniture/ShelfBody")]
+interaction_passthrough_paths = Array[NodePath]([NodePath("../Furniture/ShelfBody")])
 
 [node name="Furniture" type="Node3D" parent="." unique_id=681028393]
 script = ExtResource("3_furn")
@@ -1474,22 +1472,22 @@ transform = Transform3D(0.002331109, 0, 0, 0, 0.002331109, 0, 0, 0, 0.002331109,
 [node name="PetardBox" parent="Furniture" unique_id=237179058 instance=ExtResource("21_lswn8")]
 transform = Transform3D(0.1, 0, 0, 0, -4.371139e-09, -0.1, 0, 0.1, -4.371139e-09, 1.0364166, 0.79443, 0.3929013)
 
-[node name="Corsair1Petard" parent="Furniture" instance=ExtResource("33_corsair1")]
+[node name="Corsair1Petard" parent="Furniture" unique_id=951846163 instance=ExtResource("33_corsair1")]
 transform = Transform3D(0.0175, 0, 0, 0, 0.0175, 0, 0, 0, 0.0175, 0.958, 0.7926, 0.435)
 
-[node name="BasicLighter" type="RigidBody3D" parent="Furniture"]
+[node name="BasicLighter" type="RigidBody3D" parent="Furniture" unique_id=185489353]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.918, 0.799, 0.405)
-script = ExtResource("62_pickup_prop")
-freeze = true
 mass = 0.1
+freeze = true
+continuous_cd = true
 linear_damp = 0.5
 angular_damp = 2.0
-continuous_cd = true
+script = ExtResource("62_pickup_prop")
 
-[node name="Model" parent="Furniture/BasicLighter" instance=ExtResource("34_lighter")]
+[node name="Model" parent="Furniture/BasicLighter" unique_id=1263315985 instance=ExtResource("34_lighter")]
 transform = Transform3D(0, 0, 0.04, 0, 0.04, 0, -0.04, 0, 0, 0, 0, 0)
 
-[node name="Collision" type="CollisionShape3D" parent="Furniture/BasicLighter"]
+[node name="Collision" type="CollisionShape3D" parent="Furniture/BasicLighter" unique_id=2045337519]
 shape = SubResource("LighterPickupShape")
 
 [node name="Wardrobe" parent="Furniture" unique_id=1691252455 instance=ExtResource("24_xuqvo")]
@@ -1515,7 +1513,7 @@ room_lights_path = NodePath("../ChandelierLights")
 [node name="SofaBody" type="StaticBody3D" parent="." unique_id=757015445]
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="SofaBody" unique_id=349630591]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.736, 0.15473631, -0.55)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0861363, 0.2210405, -0.55)
 shape = SubResource("SofaShape")
 
 [node name="Interactables" type="Node3D" parent="." unique_id=1577011880]
