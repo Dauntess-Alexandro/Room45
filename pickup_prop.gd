@@ -1,27 +1,29 @@
 extends RigidBody3D
+## Физический предмет, который можно взять в инвентарь и держать в руке.
+## Сам не решает, когда его берут/кладут — этим управляет Inventory.
 
 @export var visual_path: NodePath = NodePath("Model")
+@export var display_name: String = ""           ## имя для UI; пусто → имя узла
+@export var inventory_icon: Texture2D           ## иконка слота
 
-## Variant 1 — tuned hold transform
+## Как предмет лежит в руке.
 const HOLD_POS   := Vector3(0.14, -0.30, -0.43)
 const HOLD_ROT   := Vector3(15.0, 40.0, -8.0)
 const HOLD_SCALE := Vector3(0.04, 0.04, 0.04)
 
-## Variant 2 — sway while walking
-const SWAY_FREQ := 2.2    ## oscillation frequency (Hz)
-const SWAY_X    := 0.010  ## lateral amplitude per m/s of player speed
-const SWAY_Y    := 0.005  ## vertical amplitude per m/s
+## Покачивание при ходьбе.
+const SWAY_FREQ := 2.2
+const SWAY_X    := 0.010
+const SWAY_Y    := 0.005
 
-## Variant 3 — animation durations
-const ANIM_IN  := 0.28
-const ANIM_OUT := 0.20
+## Анимация появления в руке.
+const ANIM_IN := 0.28
 
-var _held         := false
-var _placing      := false
+var _held         := false   ## показан ли сейчас в руке
 var _animating_in := false
 var _visual: Node3D = null
 var _original_visual_transform: Transform3D
-var _home_transform: Transform3D
+var _anchor: Node3D = null
 var _player: Node3D = null
 
 
@@ -34,44 +36,27 @@ func is_held() -> bool:
 
 
 func get_prompt() -> String:
-	return "[E]  положить" if _held else "[E]  взять"
+	return "[E]  взять"
 
 
-func can_place(player: Node3D) -> bool:
-	var cam := player.get_node_or_null("Camera3D") as Camera3D
-	if cam == null:
-		return false
-	var home_pos := _home_transform.origin
-	if player.global_position.distance_to(home_pos) > 3.0:
-		return false
-	var ray_dir := -cam.global_basis.z
-	var to_home := home_pos - cam.global_position
-	var along := to_home.dot(ray_dir)
-	if along <= 0.0:
-		return false
-	return (cam.global_position + ray_dir * along).distance_to(home_pos) <= 0.5
+func get_display_name() -> String:
+	return display_name if display_name != "" else name
 
 
-func interact(by: Node) -> void:
-	if _held:
-		_place()
-	else:
-		_pick_up(by as Node3D)
+func get_inventory_icon() -> Texture2D:
+	return inventory_icon
 
 
-func _pick_up(player: Node3D) -> void:
+## Inventory зовёт при подборе: «припарковать» тело (физика/коллизия off),
+## перенести визуал под руку игрока, спрятать до активации слота.
+func enter_inventory(anchor: Node3D) -> void:
 	var visual := get_node_or_null(visual_path) as Node3D
-	if visual == null:
+	if visual == null or anchor == null:
 		return
-	var anchor: Node3D = player.get_node_or_null("Camera3D/HeldItemAnchor")
-	if anchor == null:
-		return
-
-	_player = player
-	_held   = true
+	_anchor = anchor
 	_visual = visual
+	_player = get_tree().get_first_node_in_group("player")
 	_original_visual_transform = visual.transform
-	_home_transform = global_transform
 
 	freeze          = true
 	collision_layer = 0
@@ -79,57 +64,57 @@ func _pick_up(player: Node3D) -> void:
 
 	remove_child(visual)
 	anchor.add_child(visual)
-	visual.scale = HOLD_SCALE
+	visual.scale            = HOLD_SCALE
+	visual.position         = HOLD_POS
+	visual.rotation_degrees = HOLD_ROT
+	visual.visible          = false
+	_held = false
 
-	## Variant 3: start off-screen low-right with extra tilt, tween into hand
-	visual.position         = HOLD_POS + Vector3(0.06, -0.25, 0.0)
-	visual.rotation_degrees = HOLD_ROT + Vector3(-20.0, 0.0, -30.0)
 
+## Показать/спрятать предмет в руке (вызывает Inventory при переключении слота).
+func set_held_visible(value: bool) -> void:
+	if _visual == null:
+		return
+	if value:
+		_visual.visible = true
+		_held = true
+		_play_appear()
+	else:
+		_visual.visible = false
+		_held = false
+
+
+## Inventory зовёт при выбросе: вернуть визуал телу, поставить тело в точку,
+## включить физику — предмет падает.
+func release_to_world(global_xform: Transform3D) -> void:
+	if _visual != null:
+		var parent := _visual.get_parent()
+		if parent != null:
+			parent.remove_child(_visual)
+		add_child(_visual)
+		_visual.transform = _original_visual_transform
+	global_transform = global_xform
+	collision_layer  = 1
+	collision_mask   = 1
+	freeze           = false
+	_held    = false
+	_anchor  = null
+	_visual  = null
+
+
+func _play_appear() -> void:
+	_visual.position         = HOLD_POS + Vector3(0.06, -0.25, 0.0)
+	_visual.rotation_degrees = HOLD_ROT + Vector3(-20.0, 0.0, -30.0)
 	_animating_in = true
 	var tw := create_tween()
 	tw.set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tw.tween_property(visual, "position",         HOLD_POS, ANIM_IN)
-	tw.parallel().tween_property(visual, "rotation_degrees", HOLD_ROT, ANIM_IN)
+	tw.tween_property(_visual, "position", HOLD_POS, ANIM_IN)
+	tw.parallel().tween_property(_visual, "rotation_degrees", HOLD_ROT, ANIM_IN)
 	tw.tween_callback(func(): _animating_in = false)
 
 
-func _place() -> void:
-	if _visual == null or _placing:
-		return
-	_placing = true
-	_held    = false  ## player.gd clears _held_prop on the next frame
-
-	## Variant 3: animate out before restoring to home position
-	var visual := _visual
-	var tw := create_tween()
-	tw.set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
-	tw.tween_property(visual, "position",
-		HOLD_POS + Vector3(0.08, -0.28, 0.04), ANIM_OUT)
-	tw.parallel().tween_property(visual, "rotation_degrees",
-		HOLD_ROT + Vector3(-15.0, 0.0, -25.0), ANIM_OUT)
-	await tw.finished
-
-	if not is_instance_valid(self) or not is_instance_valid(visual):
-		_placing = false
-		return
-
-	var anchor := visual.get_parent()
-	if anchor != null:
-		anchor.remove_child(visual)
-	add_child(visual)
-	visual.transform = _original_visual_transform
-
-	global_transform = _home_transform
-	collision_layer  = 1
-	collision_mask   = 1
-	_visual  = null
-	_player  = null
-	_placing = false
-	freeze   = true
-
-
 func _process(_delta: float) -> void:
-	## Variant 2: sway the visual while held and not animating
+	## Покачивание, только пока в руке и не идёт анимация появления.
 	if not _held or _visual == null or _animating_in:
 		return
 	var speed := 0.0
