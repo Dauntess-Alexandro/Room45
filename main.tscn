@@ -69,6 +69,7 @@
 [ext_resource type="Script" uid="uid://bfuifyj1uvdro" path="res://navmesh_baker.gd" id="61_navbaker"]
 [ext_resource type="Script" uid="uid://cwqrc63hy782p" path="res://pickup_prop.gd" id="62_pickup_prop"]
 [ext_resource type="Script" path="res://inventory.gd" id="63_inventory"]
+[ext_resource type="Script" path="res://hotbar.gd" id="64_hotbar"]
 
 [sub_resource type="NavigationMesh" id="CatNavMesh"]
 geometry_parsed_geometry_type = 0
@@ -363,6 +364,18 @@ texture_filter = 1
 
 [sub_resource type="QuadMesh" id="CalendarFaceMesh"]
 size = Vector2(0.56, 0.75)
+
+[sub_resource type="StyleBoxFlat" id="HotbarSlotStyle"]
+bg_color = Color(0, 0.05, 0.04, 0.45)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 1, 0.6, 0.5)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [sub_resource type="BoxShape3D" id="LighterPickupShape"]
 size = Vector3(0.11, 0.04, 0.06)
@@ -1696,5 +1709,165 @@ theme_override_font_sizes/font_size = 18
 text = "[E]  INTERACT"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Hotbar" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("64_hotbar")
+
+[node name="Slot1" type="Panel" parent="UI/Hotbar"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -156.0
+offset_top = -92.0
+offset_right = -84.0
+offset_bottom = -20.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("HotbarSlotStyle")
+
+[node name="Icon" type="TextureRect" parent="UI/Hotbar/Slot1"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Num" type="Label" parent="UI/Hotbar/Slot1"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 0.0
+offset_right = 22.0
+offset_bottom = 18.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0, 1, 0.6, 0.8)
+theme_override_font_sizes/font_size = 13
+text = "1"
+
+[node name="Slot2" type="Panel" parent="UI/Hotbar"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -76.0
+offset_top = -92.0
+offset_right = -4.0
+offset_bottom = -20.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("HotbarSlotStyle")
+
+[node name="Icon" type="TextureRect" parent="UI/Hotbar/Slot2"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Num" type="Label" parent="UI/Hotbar/Slot2"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 0.0
+offset_right = 22.0
+offset_bottom = 18.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0, 1, 0.6, 0.8)
+theme_override_font_sizes/font_size = 13
+text = "2"
+
+[node name="Slot3" type="Panel" parent="UI/Hotbar"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = -92.0
+offset_right = 76.0
+offset_bottom = -20.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("HotbarSlotStyle")
+
+[node name="Icon" type="TextureRect" parent="UI/Hotbar/Slot3"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Num" type="Label" parent="UI/Hotbar/Slot3"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 0.0
+offset_right = 22.0
+offset_bottom = 18.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0, 1, 0.6, 0.8)
+theme_override_font_sizes/font_size = 13
+text = "3"
+
+[node name="Slot4" type="Panel" parent="UI/Hotbar"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 84.0
+offset_top = -92.0
+offset_right = 156.0
+offset_bottom = -20.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("HotbarSlotStyle")
+
+[node name="Icon" type="TextureRect" parent="UI/Hotbar/Slot4"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Num" type="Label" parent="UI/Hotbar/Slot4"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 0.0
+offset_right = 22.0
+offset_bottom = 18.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0, 1, 0.6, 0.8)
+theme_override_font_sizes/font_size = 13
+text = "4"
 
 [node name="PauseMenu" parent="UI" unique_id=1586447312 instance=ExtResource("9_pause")]
