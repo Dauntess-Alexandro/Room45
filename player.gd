@@ -51,6 +51,7 @@ extends CharacterBody3D
 @onready var capsule: CollisionShape3D = $CollisionShape3D
 @onready var prompt_root: Control = get_node_or_null(prompt_root_path)
 @onready var prompt_label: Label = get_node_or_null(prompt_label_path)
+@onready var inventory: Node = get_node_or_null("Inventory")
 
 # --- Internal state ----------------------------------------------------------
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
@@ -60,7 +61,6 @@ var _current_target: Object = null
 var _grabbed_door: Node = null
 var _grab_button: int = 0
 var _held_item: Node3D = null
-var _held_prop: Node = null
 
 
 func _ready() -> void:
@@ -90,6 +90,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		if not get_tree().paused:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+	# --- Inventory hotbar ---
+	if inventory == null:
+		return
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			inventory.select_prev()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			inventory.select_next()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_1: inventory.select_slot(0)
+			KEY_2: inventory.select_slot(1)
+			KEY_3: inventory.select_slot(2)
+			KEY_4: inventory.select_slot(3)
+			KEY_G: inventory.drop_active()
 
 
 func _physics_process(delta: float) -> void:
@@ -150,28 +166,6 @@ func _update_crouch(delta: float) -> void:
 func _update_interaction() -> void:
 	# While operating a door (left mouse held), it swings itself. Keep going until
 	# the button is released, the door is gone, or we walk too far away.
-	if _held_prop != null:
-		var still_valid := is_instance_valid(_held_prop)
-		var still_held: bool = still_valid and _held_prop.is_held()
-		if not still_valid or not still_held:
-			_held_prop = null
-			_current_target = null
-			_set_prompt_visible(false)
-		elif _held_prop.can_place(self):
-			_current_target = _held_prop
-			_refresh_prompt_text()
-			_set_prompt_visible(true)
-			if Input.is_action_just_pressed("interact"):
-				_held_prop.interact(self)
-				if not (is_instance_valid(_held_prop) and _held_prop.is_held()):
-					_held_prop = null
-					_current_target = null
-					_set_prompt_visible(false)
-		else:
-			_current_target = null
-			_set_prompt_visible(false)
-		return
-
 	if _grabbed_door != null:
 		var still_valid := is_instance_valid(_grabbed_door)
 		var holding := Input.is_mouse_button_pressed(_grab_button)
@@ -219,7 +213,7 @@ func _update_interaction() -> void:
 	if _current_target == null:
 		return
 
-	# Grabbable door: hold LMB to open, RMB to close. Everything else: tap [E].
+	# Grabbable door: hold LMB/RMB. Physics prop: tap E to pick up. Else: tap E.
 	if _current_target.has_method("is_grabbable") and _current_target.is_grabbable():
 		# Physics door: hold LMB to open, RMB to close.
 		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -230,6 +224,12 @@ func _update_interaction() -> void:
 			if _current_target.grab_begin(self, false):
 				_grab_button = MOUSE_BUTTON_RIGHT
 				_grabbed_door = _current_target
+	elif _current_target.has_method("is_physics_prop") and _current_target.is_physics_prop():
+		# Physics prop: tap E → into inventory.
+		if Input.is_action_just_pressed("interact") and inventory != null:
+			if inventory.add_item(_current_target):
+				_current_target = null
+				_set_prompt_visible(false)
 	elif Input.is_action_just_pressed("interact"):
 		_current_target.interact(self)
 		if not is_instance_valid(_current_target):
@@ -237,9 +237,6 @@ func _update_interaction() -> void:
 			_set_prompt_visible(false)
 		else:
 			_refresh_prompt_text()
-		# Track a newly picked-up physics prop.
-		if is_instance_valid(_current_target) and _current_target.has_method("is_held") and _current_target.is_held():
-			_held_prop = _current_target
 
 
 func _refresh_prompt_text() -> void:
