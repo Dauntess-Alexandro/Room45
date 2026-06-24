@@ -70,6 +70,7 @@
 [ext_resource type="Script" uid="uid://cwqrc63hy782p" path="res://pickup_prop.gd" id="62_pickup_prop"]
 [ext_resource type="Script" path="res://inventory.gd" id="63_inventory"]
 [ext_resource type="Script" path="res://hotbar.gd" id="64_hotbar"]
+[ext_resource type="Texture2D" uid="uid://d3xplgj475wo4" path="res://icons/lighter.png" id="65_lighter_icon"]
 
 [sub_resource type="NavigationMesh" id="CatNavMesh"]
 geometry_parsed_geometry_type = 0
@@ -1500,6 +1501,8 @@ continuous_cd = true
 linear_damp = 0.5
 angular_damp = 2.0
 script = ExtResource("62_pickup_prop")
+display_name = "Зажигалка"
+inventory_icon = ExtResource("65_lighter_icon")
 
 [node name="Model" parent="Furniture/BasicLighter" unique_id=1263315985 instance=ExtResource("34_lighter")]
 transform = Transform3D(0, 0, 0.04, 0, 0.04, 0, -0.04, 0, 0, 0, 0, 0)
